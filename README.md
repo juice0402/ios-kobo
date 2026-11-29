@@ -14,7 +14,7 @@ shell/                   全部のゲームで共通のアプリ（SwiftUI ＋ W
                          ふつうは Game/index.html を file:// で開く。app.json に "origin": "scheme" があるアプリだけ
                          kobo://localhost/ で開く（GameSchemeHandler.swift。fetch で曲や声を読むゲーム用・出したあとは切りかえない）
 scripts/prepare.py       ゲームを取りこみ、フォントを同梱し、オフラインの点検をして Xcode のプロジェクトを作る
-scripts/pages.py         サポートとプライバシーポリシーのページを docs/ に作る（GitHub Pages）
+scripts/pages.py         サポートとプライバシーポリシー（オンライン対戦のあるゲームは利用規約も）のページを docs/ に作る（GitHub Pages）
 scripts/gamecenter.py    ゲームの docs/kobo/gamecenter.json（Game Center のランキングと実績）の点検
 scripts/shots.py         App Store のスクショ（Linux の headless Chrome）
 scripts/promo.py         スクショを宣伝の絵（案A）に包む・縦の宣伝動画（app.json に promo があるアプリ）
@@ -123,6 +123,28 @@ Game Center の関数は、Game Center を使うアプリ（下の gamecenter.js
 - review：`asc.py gc-pending` がまだ審査に出していないランキング・実績の版（v2 の versions）を調べ、あれば fastlane は審査に出さず、`asc.py submit-review` が reviewSubmissions → reviewSubmissionItems（appStoreVersion・gameCenterLeaderboardVersion・gameCenterAchievementVersion）→ submitted=true で1つの審査にまとめて出す。部品を足せなかったときは出さずに止め（ジョブは赤くしない）、画面で足す手順を ::notice:: に出す。部品がなければ今までどおり fastlane が出す
 - テストは scripts/test_gamecenter.py（にせの App Store Connect・ios.yml の check で動く）
 - まだ本物で試していないこと：実績のローカライズ（API で 404 になる話がある。なったら警告して画面で入れる）・審査の部品の追加（v2 の versions の state の名前）。最初の review は【ios】のチャットで結果を見る
+
+## オンライン対戦の利用規約とプライバシーポリシー（ゲームの docs/kobo/online.json・pages.py）
+
+オンライン対戦のあるゲーム（いまは sumo）は、ゲームのリポジトリの game.ref の `docs/kobo/online.json` を pages.py が読んで、
+`docs/<app>/terms.html`（利用規約）を作り、プライバシーポリシーのはじめの文とオンライン対戦の節をその文にする。中身はゲームのチャットが書く（11/29 司令塔）。
+
+```json
+{
+  "date": "2026-12-01",
+  "privacy": {
+    "ja": {"intro": "はじめの文", "sections": [{"h": "見出し", "p": ["段落"], "li": ["箇条書き"]}]},
+    "en": {"intro": "...", "sections": [...]}
+  },
+  "terms": {"ja": {...}, "en": {...}}
+}
+```
+
+- date＝制定・改定の日（利用規約とプライバシーポリシーの両方に出る）。ja と en はどちらも要る。sections の各節は h と、p か li（文字だけ・HTML と < > は使えない）
+- pages.py が足すもの：見出しの帯・「端末に保存するもの」（app.json か pages.json の privacy.stored）・Game Center の節（あれば）・お問い合わせ（いつもの Google フォーム。オンライン対戦のことも、ここから）・「変更」・運営と日付・ページどうしのリンク。子どもの利用は online.json に書く
+- online.json の形がちがうと pages.py が止まる（`check_online`）。文を変えたら、ゲームの main に入ったあと game.ref を上げて `python3 scripts/pages.py` → docs/ をコミット
+- App Store に出す前のゲーム（ページだけ）：app.json を置かず、pages.json の `"web"` に name・game（repo・ref）・privacy.stored（icon.png はなくてよい）。ビルドの check は app.json のあるアプリだけなので Mac は動かない。トップの一覧（docs/index.html）にも出さない。`"online": true` で online.json がまだないときは、そのゲームのページは作らない（::notice::）
+- App Store に出すとき：app.json を足し（pages.json の web の中身を移す）、「App のプライバシー」はデータの収集ありに、ほかの人が作った物を見せる（Guideline 1.2）ので同意・通報・ブロック・連絡先をそろえる
 
 ## プレビュー動画（app.json の preview・scripts/preview.py）
 

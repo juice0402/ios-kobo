@@ -9,9 +9,16 @@ apps/<app>/app.json と apps/<app>/pages.json から、アプリごとに
 を日本語と英語で1ページずつ作る。アプリを足したら動かして、docs/ もコミットする。
 Game Center を使うアプリ（app.json の gameCenter か、ゲームの game.ref の docs/kobo/gamecenter.json）は、
 プライバシーポリシーに Game Center の節を入れる（gamecenter.json は GitHub から読む。game.ref を上げたら動かしなおす）。
+
+オンライン対戦のあるゲーム（ゲームの game.ref の docs/kobo/online.json）は、
+  docs/<app>/terms.html    … 利用規約（新しく）
+を作り、プライバシーポリシーのはじめの文とオンライン対戦の節を online.json の文にする（形は README の「ページ」）。
+App Store に出す前のゲームは、app.json を置かずに pages.json の "web" に名前・game・privacy を書く（ページだけ。
+ビルドの check は app.json のあるアプリだけ）。pages.json の "online": true で online.json がまだないときは、そのゲームのページは作らない。
 """
 import html
 import json
+import re
 import shutil
 import urllib.error
 import urllib.parse
@@ -54,7 +61,7 @@ def esc(s):
     return html.escape(s, quote=True)
 
 
-def page(lang_title, body, title, desc):
+def page(lang_title, body, title, desc, icon=True):
     return f"""<!doctype html>
 <html lang="ja">
 <head>
@@ -62,7 +69,7 @@ def page(lang_title, body, title, desc):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
-<link rel="icon" href="icon.png">
+{'<link rel="icon" href="icon.png">' if icon else ''}
 <style>{CSS}</style>
 </head>
 <body>
@@ -75,39 +82,49 @@ def page(lang_title, body, title, desc):
 
 
 def header(cfg, sub):
-    return (f'<header><img src="icon.png" width="64" height="64" alt="">'
+    img = '<img src="icon.png" width="64" height="64" alt="">' if cfg.get("_icon", True) else ""
+    return (f'<header>{img}'
             f'<div><h1>{esc(cfg["name"]["ja"])} <span lang="en">/ {esc(cfg["name"]["en"])}</span></h1>'
             f'<p>{esc(sub)}</p></div></header>'
             '<nav><a href="#ja">日本語</a><a href="#en" lang="en">English</a></nav>')
 
 
-def support(app, cfg, pg):
+def support(app, cfg, pg, online=None):
+    web_only = cfg.get("_web", False)   # App Store に出す前（ページだけ）
     parts = [header(cfg, "サポート / Support")]
     for lang in ("ja", "en"):
         faq = "".join(f"<h3>{esc(q)}</h3><p>{esc(a)}</p>" for q, a in pg["faq"][lang])
         if lang == "ja":
-            contact = ("<p>不具合やご意見は、お問い合わせフォームから送ってください。アプリの名前と、使っている機種・iOS のバージョンを書いてもらえると、早く直せます。</p>"
+            what = "ゲームの名前と、使っている機種・ブラウザ" if web_only else "アプリの名前と、使っている機種・iOS のバージョン"
+            contact = (f"<p>不具合やご意見は、お問い合わせフォームから送ってください。{what}を書いてもらえると、早く直せます。</p>"
                        f'<p><a href="{esc(FORM)}">お問い合わせフォーム</a></p>')
             web = "ブラウザ版は" if pg.get("browserVersion", True) else "ほかのゲームは"   # ブラウザ版がまだ工房にないアプリは false
+            if web_only:
+                web = ""
             maker = (f'<p>作った人：{esc(MAKER["ja"])}。{web}<a href="{esc(pg["workshopUrl"])}">ゲーム工房</a>で遊べます。</p>'
-                     '<p><a href="privacy.html#ja">プライバシーポリシー</a></p>')
-            h = ("このアプリについて", "お問い合わせ", "よくある質問")
+                     '<p><a href="privacy.html#ja">プライバシーポリシー</a>'
+                     + ('　<a href="terms.html#ja">利用規約</a>' if online else "") + '</p>')
+            h = ("このゲームについて" if web_only else "このアプリについて", "お問い合わせ", "よくある質問")
         else:
             contact = ("<p>To report a problem or send feedback, please use the contact form. The form is in Japanese, but you can write in English. "
-                       "Telling us the app name, your device and iOS version helps us fix things faster.</p>"
+                       + ("Telling us the game name, your device and browser" if web_only else "Telling us the app name, your device and iOS version")
+                       + " helps us fix things faster.</p>"
                        f'<p><a href="{esc(FORM)}">Contact form</a></p>')
             web = ("You can also play it in a browser at the" if pg.get("browserVersion", True)
                    else "You can find more games at the")
+            if web_only:
+                web = "You can play it in a browser at the"
             maker = (f'<p>Made by {esc(MAKER["en"])}. {web} <a href="{esc(pg["workshopUrl"])}">Game Workshop</a>.</p>'
-                     '<p><a href="privacy.html#en">Privacy Policy</a></p>')
-            h = ("About this app", "Contact", "FAQ")
+                     '<p><a href="privacy.html#en">Privacy Policy</a>'
+                     + (' &nbsp;<a href="terms.html#en">Terms of Use</a>' if online else "") + '</p>')
+            h = ("About this game" if web_only else "About this app", "Contact", "FAQ")
         parts.append(
             f'<div class="cols" id="{lang}" lang="{lang}">'
             f'<div><section><h2>{h[0]}</h2><p>{esc(pg["about"][lang])}</p>{maker}</section>'
             f'<section><h2>{h[1]}</h2>{contact}</section></div>'
             f'<section><h2>{h[2]}</h2>{faq}</section></div>')
-    desc = f'{cfg["name"]["ja"]}（iPhone・iPad）のサポートとお問い合わせ。'
-    return page("", "\n".join(parts), f'{cfg["name"]["ja"]} サポート', desc)
+    desc = f'{cfg["name"]["ja"]}（{"ブラウザ版" if web_only else "iPhone・iPad"}）のサポートとお問い合わせ。'
+    return page("", "\n".join(parts), f'{cfg["name"]["ja"]} サポート', desc, icon=bool(cfg.get("_icon", True)))
 
 
 def game_center_parts(cfg, fetch=None):
@@ -134,7 +151,110 @@ def game_center_parts(cfg, fetch=None):
     return parts
 
 
-def privacy(app, cfg, pg, gc_parts=None):
+def fetch_kobo(cfg, name, fetch=None):
+    """ゲームのリポジトリの game.ref の docs/kobo/<name> の中身（なければ None）"""
+    g = cfg.get("game") or {}
+    if not g.get("repo") or not g.get("ref"):
+        return None
+    url = f"https://raw.githubusercontent.com/{g['repo']}/{g['ref']}/docs/kobo/{name}"
+    try:
+        return fetch(url) if fetch else urllib.request.urlopen(url, timeout=60).read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise SystemExit(f"{url} を読めません: {e}")
+
+
+def check_online(data):
+    """online.json の形を点検して、だめなところの一覧を返す"""
+    bad = []
+    if not isinstance(data, dict):
+        return ["online.json がオブジェクトではありません"]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(data.get("date", ""))):
+        bad.append("date（YYYY-MM-DD）がありません")
+    for doc in ("privacy", "terms"):
+        for lang in ("ja", "en"):
+            part = (data.get(doc) or {}).get(lang)
+            where = f"{doc}.{lang}"
+            if not isinstance(part, dict):
+                bad.append(f"{where} がありません")
+                continue
+            if not isinstance(part.get("intro"), str) or not part["intro"].strip():
+                bad.append(f"{where}.intro（はじめの文）がありません")
+            secs = part.get("sections")
+            if not isinstance(secs, list) or not secs:
+                bad.append(f"{where}.sections がありません")
+                continue
+            for i, sec in enumerate(secs):
+                w = f"{where}.sections[{i}]"
+                if not isinstance(sec, dict) or not isinstance(sec.get("h"), str) or not sec["h"].strip():
+                    bad.append(f"{w}.h（見出し）がありません")
+                    continue
+                if set(sec) - {"h", "p", "li"}:
+                    bad.append(f"{w} に知らない欄 {sorted(set(sec) - {'h', 'p', 'li'})}")
+                lines = [x for k in ("p", "li") for x in (sec.get(k) or [])]
+                if not lines:
+                    bad.append(f"{w} に p も li もありません")
+                for k in ("p", "li"):
+                    v = sec.get(k, [])
+                    if not isinstance(v, list) or not all(isinstance(x, str) and x.strip() for x in v):
+                        bad.append(f"{w}.{k} は空でない文字の並びにしてください")
+                if any("<" in x or ">" in x for x in lines if isinstance(x, str)) or "<" in sec["h"]:
+                    bad.append(f"{w} に < > は使えません（HTML は書かない）")
+    return bad
+
+
+def online_text(cfg, fetch=None):
+    """docs/kobo/online.json（利用規約とプライバシーポリシーのオンライン対戦の文）。なければ None"""
+    text = fetch_kobo(cfg, "online.json", fetch)
+    if text is None:
+        return None
+    data = json.loads(text)
+    bad = check_online(data)
+    if bad:
+        raise SystemExit("docs/kobo/online.json の形がちがいます：\n- " + "\n- ".join(bad))
+    return data
+
+
+def sections_html(secs):
+    out = []
+    for sec in secs:
+        out.append(f"<h3>{esc(sec['h'])}</h3>")
+        out += [f"<p>{esc(x)}</p>" for x in sec.get("p", [])]
+        if sec.get("li"):
+            out.append("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in sec["li"]) + "</ul>")
+    return "\n".join(out) + "\n"
+
+
+ONLINE_CONTACT = {
+    "ja": "オンライン対戦で、通報ボタンでは足りないことや、データを消したいときも、このフォームから送ってください。",
+    "en": "Please also use this form for online play concerns that the report button does not cover, or to ask us to delete your data.",
+}
+
+
+def terms(app, cfg, pg, online):
+    """利用規約（オンライン対戦のあるゲームだけ）。中身は online.json の terms"""
+    date = online["date"]
+    t = online["terms"]
+    ja = f"""<section id="ja" lang="ja"><h2>利用規約</h2>
+<p>{esc(t["ja"]["intro"])}</p>
+{sections_html(t["ja"]["sections"])}<h3>お問い合わせ</h3>
+<p>{esc(ONLINE_CONTACT["ja"])}</p>
+<p><a href="{esc(FORM)}">お問い合わせフォーム</a></p>
+<p>運営：{esc(MAKER["ja"])}<br>制定：{esc(date)}</p></section>"""
+    en = f"""<section id="en" lang="en"><h2>Terms of Use</h2>
+<p>{esc(t["en"]["intro"])}</p>
+{sections_html(t["en"]["sections"])}<h3>Contact</h3>
+<p>{esc(ONLINE_CONTACT["en"])} The form is in Japanese, but you can write in English.</p>
+<p><a href="{esc(FORM)}">Contact form</a></p>
+<p>Operator: {esc(MAKER["en"])}<br>Effective: {esc(date)}</p></section>"""
+    body = (header(cfg, "利用規約 / Terms of Use") + ja + en
+            + '<footer><a href="./">サポート / Support</a>　<a href="privacy.html">プライバシーポリシー / Privacy Policy</a></footer>')
+    return page("", body, f'{cfg["name"]["ja"]} 利用規約',
+                f'{cfg["name"]["ja"]}の利用規約（オンライン対戦）。', icon=bool(cfg.get("_icon", True)))
+
+
+def privacy(app, cfg, pg, gc_parts=None, online=None):
     stored = cfg.get("privacy", {}).get("stored", {})
     date = pg.get("privacyDate", "")
     gc_parts = gc_parts if gc_parts is not None else ({"leaderboard"} if (cfg.get("gameCenter") or {}).get("leaderboard") else set())
@@ -158,31 +278,49 @@ def privacy(app, cfg, pg, gc_parts=None):
     else:
         net_ja, net_en = "ゲームは端末の中だけで動き、ネットへの通信はしません。", "The game runs entirely on your device and does not connect to the internet."
         gc_ja = gc_en = ""
+    if online:   # オンライン対戦のあるゲーム：はじめの文とオンライン対戦の節は online.json の文
+        date = online["date"]
+        op = online["privacy"]
+        intro_ja = f'<p>{esc(op["ja"]["intro"])}</p>\n{sections_html(op["ja"]["sections"])}'
+        intro_en = f'<p>{esc(op["en"]["intro"])}</p>\n{sections_html(op["en"]["sections"])}'
+        kids_ja = kids_en = ""   # 子どもの利用も online.json に書く
+        contact_ja, contact_en = ONLINE_CONTACT["ja"], " " + ONLINE_CONTACT["en"]
+        keep_ja = "を、この端末に保存します。オンライン対戦で送るものは、上のとおりサーバーにも預けます。端末の分は、アプリやブラウザのデータを消すと消えます。"
+        keep_en = (" on this device. What you send for online play is also kept on our server, as described above. "
+                   "The copy on your device is removed when you delete the app or clear your browser data.")
+    else:
+        intro_ja = (f'<p>{esc(cfg["name"]["ja"])}（以下「このアプリ」）は、遊ぶ人の個人情報を集めません。'
+                    f'アカウントの登録、広告、アクセス解析、トラッキングはありません。{net_ja}</p>\n')
+        intro_en = (f'<p>{esc(cfg["name"]["en"])} ("the app") does not collect any personal information. '
+                    f'There are no accounts, ads, analytics or tracking. {net_en}</p>\n')
+        kids_ja = "<h3>子どもの利用</h3>\n<p>年齢にかかわらず、このアプリが個人情報を集めることはありません。</p>\n"
+        kids_en = "<h3>Children</h3>\n<p>The app does not collect personal information from anyone, including children.</p>\n"
+        contact_ja = contact_en = ""
+        keep_ja = "を、この端末の中だけに保存します。外へは送りません。アプリを削除すると消えます。"
+        keep_en = " on this device only. This data is never sent anywhere and is removed when you delete the app."
     ja = f"""<section id="ja" lang="ja"><h2>プライバシーポリシー</h2>
-<p>{esc(cfg["name"]["ja"])}（以下「このアプリ」）は、遊ぶ人の個人情報を集めません。アカウントの登録、広告、アクセス解析、トラッキングはありません。{net_ja}</p>
-<h3>端末に保存するもの</h3>
-<p>{esc(stored.get("ja", "ゲームの設定と記録"))}を、この端末の中だけに保存します。外へは送りません。アプリを削除すると消えます。</p>
+{intro_ja}<h3>端末に保存するもの</h3>
+<p>{esc(stored.get("ja", "ゲームの設定と記録"))}{esc(keep_ja)}</p>
 {gc_ja}<h3>お問い合わせ</h3>
-<p>サポートのページのお問い合わせフォームは Google フォームを使っています。受け取るのは、書いてもらった名前・メールアドレス・内容だけで、どれも書いた分だけです。返事と不具合の直しのためだけに使います。Google フォームでの扱いは Google のプライバシーポリシーに従います。</p>
-<h3>子どもの利用</h3>
-<p>年齢にかかわらず、このアプリが個人情報を集めることはありません。</p>
-<h3>変更</h3>
+<p>サポートのページのお問い合わせフォームは Google フォームを使っています。受け取るのは、書いてもらった名前・メールアドレス・内容だけで、どれも書いた分だけです。返事と不具合の直しのためだけに使います。Google フォームでの扱いは Google のプライバシーポリシーに従います。{esc(contact_ja)}</p>
+{kids_ja}<h3>変更</h3>
 <p>このポリシーを変えるときは、このページでお知らせします。</p>
 <p>運営：{esc(MAKER["ja"])}<br>制定：{esc(date)}</p></section>"""
     en = f"""<section id="en" lang="en"><h2>Privacy Policy</h2>
-<p>{esc(cfg["name"]["en"])} ("the app") does not collect any personal information. There are no accounts, ads, analytics or tracking. {net_en}</p>
-<h3>Data stored on your device</h3>
-<p>The app saves {esc(stored.get("en", "game settings and records"))} on this device only. This data is never sent anywhere and is removed when you delete the app.</p>
+{intro_en}<h3>Data stored on your device</h3>
+<p>The app saves {esc(stored.get("en", "game settings and records"))}{esc(keep_en)}</p>
 {gc_en}<h3>Contact</h3>
-<p>The contact form on the support page uses Google Forms. We receive only what you choose to enter (name, email address and message) and use it only to reply and fix problems. Google's privacy policy applies to Google Forms.</p>
-<h3>Children</h3>
-<p>The app does not collect personal information from anyone, including children.</p>
-<h3>Changes</h3>
+<p>The contact form on the support page uses Google Forms. We receive only what you choose to enter (name, email address and message) and use it only to reply and fix problems. Google's privacy policy applies to Google Forms.{esc(contact_en)}</p>
+{kids_en}<h3>Changes</h3>
 <p>If this policy changes, we will update this page.</p>
 <p>Operator: {esc(MAKER["en"])}<br>Effective: {esc(date)}</p></section>"""
-    body = header(cfg, "プライバシーポリシー / Privacy Policy") + ja + en + '<footer><a href="./">サポート / Support</a></footer>'
-    return page("", body, f'{cfg["name"]["ja"]} プライバシーポリシー',
-                f'{cfg["name"]["ja"]}（iPhone・iPad）のプライバシーポリシー。個人情報は集めません。')
+    foot = '<footer><a href="./">サポート / Support</a>' + ('　<a href="terms.html">利用規約 / Terms of Use</a>' if online else "") + "</footer>"
+    body = header(cfg, "プライバシーポリシー / Privacy Policy") + ja + en + foot
+    if online:
+        desc = f'{cfg["name"]["ja"]}のプライバシーポリシー（オンライン対戦で送るものと、その扱い）。'
+    else:
+        desc = f'{cfg["name"]["ja"]}（iPhone・iPad）のプライバシーポリシー。個人情報は集めません。'
+    return page("", body, f'{cfg["name"]["ja"]} プライバシーポリシー', desc, icon=bool(cfg.get("_icon", True)))
 
 
 def main():
@@ -191,15 +329,31 @@ def main():
     (DOCS / ".nojekyll").write_text("")
     items = []
     for d in sorted(p for p in (ROOT / "apps").iterdir() if (p / "pages.json").exists()):
-        cfg = json.loads((d / "app.json").read_text(encoding="utf-8"))
         pg = json.loads((d / "pages.json").read_text(encoding="utf-8"))
+        is_app = (d / "app.json").exists()
+        if is_app:
+            cfg = json.loads((d / "app.json").read_text(encoding="utf-8"))
+        else:   # App Store に出す前のゲーム（ページだけ）
+            cfg = {**pg["web"], "_web": True}
+        icon = d / cfg.get("icon", "icon.png")
+        cfg["_icon"] = icon.exists()
+        if is_app and not cfg["_icon"]:
+            raise SystemExit(f"{icon} がありません")
+        online = online_text(cfg)
+        if pg.get("online") and online is None:
+            print(f"::notice::docs/{d.name}/ は作りません（game.ref の docs/kobo/online.json がまだない）")
+            continue
         out = DOCS / d.name
         out.mkdir()
-        Image.open(d / cfg.get("icon", "icon.png")).convert("RGB").resize((128, 128), Image.LANCZOS).save(out / "icon.png", optimize=True)
-        (out / "index.html").write_text(support(d.name, cfg, pg), encoding="utf-8")
-        (out / "privacy.html").write_text(privacy(d.name, cfg, pg, game_center_parts(cfg)), encoding="utf-8")
-        items.append(f'<li><a href="{d.name}/">{esc(cfg["name"]["ja"])} / {esc(cfg["name"]["en"])}</a></li>')
-        print(f"docs/{d.name}/")
+        if cfg["_icon"]:
+            Image.open(icon).convert("RGB").resize((128, 128), Image.LANCZOS).save(out / "icon.png", optimize=True)
+        (out / "index.html").write_text(support(d.name, cfg, pg, online), encoding="utf-8")
+        (out / "privacy.html").write_text(privacy(d.name, cfg, pg, game_center_parts(cfg), online), encoding="utf-8")
+        if online:
+            (out / "terms.html").write_text(terms(d.name, cfg, pg, online), encoding="utf-8")
+        if is_app:
+            items.append(f'<li><a href="{d.name}/">{esc(cfg["name"]["ja"])} / {esc(cfg["name"]["en"])}</a></li>')
+        print(f"docs/{d.name}/" + ("（利用規約も）" if online else ""))
     body = ('<header><div><h1>あそびトーク ゲーム工房のアプリ</h1><p>Apps from the asobi-talk Game Workshop</p></div></header>'
             f'<section><ul>{"".join(items)}</ul></section>')
     (DOCS / "index.html").write_text(page("", body, "ゲーム工房のアプリ", "あそびトーク ゲーム工房の iPhone・iPad アプリ。"), encoding="utf-8")
