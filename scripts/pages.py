@@ -84,7 +84,9 @@ def page(lang_title, body, title, desc, icon=True):
 def header(cfg, sub):
     img = '<img src="icon.png" width="64" height="64" alt="">' if cfg.get("_icon", True) else ""
     return (f'<header>{img}'
-            f'<div><h1>{esc(cfg["name"]["ja"])} <span lang="en">/ {esc(cfg["name"]["en"])}</span></h1>'
+            f'<div><h1>{esc(cfg["name"]["ja"])}'
+            + ("" if cfg["name"]["en"] == cfg["name"]["ja"] else f' <span lang="en">/ {esc(cfg["name"]["en"])}</span>')
+            + '</h1>'
             f'<p>{esc(sub)}</p></div></header>'
             '<nav><a href="#ja">日本語</a><a href="#en" lang="en">English</a></nav>')
 
@@ -99,7 +101,7 @@ def support(app, cfg, pg, online=None):
             contact = (f"<p>不具合やご意見は、お問い合わせフォームから送ってください。{what}を書いてもらえると、早く直せます。</p>"
                        f'<p><a href="{esc(FORM)}">お問い合わせフォーム</a></p>')
             web = "ブラウザ版は" if pg.get("browserVersion", True) else "ほかのゲームは"   # ブラウザ版がまだ工房にないアプリは false
-            if web_only:
+            if web_only and pg.get("browserVersion", True):   # 工房に出る前は「ほかのゲームは」のまま
                 web = ""
             maker = (f'<p>作った人：{esc(MAKER["ja"])}。{web}<a href="{esc(pg["workshopUrl"])}">ゲーム工房</a>で遊べます。</p>'
                      '<p><a href="privacy.html#ja">プライバシーポリシー</a>'
@@ -112,7 +114,7 @@ def support(app, cfg, pg, online=None):
                        f'<p><a href="{esc(FORM)}">Contact form</a></p>')
             web = ("You can also play it in a browser at the" if pg.get("browserVersion", True)
                    else "You can find more games at the")
-            if web_only:
+            if web_only and pg.get("browserVersion", True):
                 web = "You can play it in a browser at the"
             maker = (f'<p>Made by {esc(MAKER["en"])}. {web} <a href="{esc(pg["workshopUrl"])}">Game Workshop</a>.</p>'
                      '<p><a href="privacy.html#en">Privacy Policy</a>'

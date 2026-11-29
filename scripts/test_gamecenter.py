@@ -724,6 +724,10 @@ class PagesOnlineTest(unittest.TestCase):
         self.assertIn('href="terms.html#ja"', s)
         self.assertIn("ブラウザ版", s)
         self.assertIn("使っている機種・ブラウザ", s)
+        self.assertIn("ゲーム工房</a>で遊べます", s)
+        before = pages.support("sumo", self.CFG, {**self.PG, "browserVersion": False}, ONLINE)   # 工房に出る前
+        self.assertIn("ほかのゲームは", before)
+        self.assertIn("You can find more games at the", before)
         app = pages.support("imo", {**self.CFG, "_web": False, "_icon": True}, {**self.PG, "browserVersion": True})
         self.assertIn("このアプリについて", app)
         self.assertNotIn("terms.html", app)
