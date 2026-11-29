@@ -163,6 +163,8 @@ def fetch_kobo(cfg, name, fetch=None):
         if e.code == 404:
             return None
         raise SystemExit(f"{url} を読めません: {e}")
+    except urllib.error.URLError as e:
+        raise SystemExit(f"{url} につながりません: {e}")
 
 
 def check_online(data):
@@ -173,8 +175,11 @@ def check_online(data):
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(data.get("date", ""))):
         bad.append("date（YYYY-MM-DD）がありません")
     for doc in ("privacy", "terms"):
+        if not isinstance(data.get(doc), dict):
+            bad.append(f"{doc} がありません")
+            continue
         for lang in ("ja", "en"):
-            part = (data.get(doc) or {}).get(lang)
+            part = data[doc].get(lang)
             where = f"{doc}.{lang}"
             if not isinstance(part, dict):
                 bad.append(f"{where} がありません")
@@ -192,14 +197,14 @@ def check_online(data):
                     continue
                 if set(sec) - {"h", "p", "li"}:
                     bad.append(f"{w} に知らない欄 {sorted(set(sec) - {'h', 'p', 'li'})}")
-                lines = [x for k in ("p", "li") for x in (sec.get(k) or [])]
-                if not lines:
-                    bad.append(f"{w} に p も li もありません")
                 for k in ("p", "li"):
                     v = sec.get(k, [])
                     if not isinstance(v, list) or not all(isinstance(x, str) and x.strip() for x in v):
                         bad.append(f"{w}.{k} は空でない文字の並びにしてください")
-                if any("<" in x or ">" in x for x in lines if isinstance(x, str)) or "<" in sec["h"]:
+                lines = [x for k in ("p", "li") if isinstance(sec.get(k), list) for x in sec[k] if isinstance(x, str)]
+                if not lines:
+                    bad.append(f"{w} に p も li もありません")
+                if any("<" in x or ">" in x for x in lines + [sec["h"]]):
                     bad.append(f"{w} に < > は使えません（HTML は書かない）")
     return bad
 

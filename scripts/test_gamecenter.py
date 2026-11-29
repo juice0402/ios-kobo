@@ -688,6 +688,13 @@ class PagesOnlineTest(unittest.TestCase):
         self.assertTrue(any("< >" in x for x in out))
         with self.assertRaises(SystemExit):
             pages.online_text(self.CFG, fetch=lambda u: json.dumps(bad))
+        odd = json.loads(json.dumps(ONLINE))   # 文字でないもの・まちがった形でも、止まらずに一覧を返す
+        odd["privacy"]["ja"]["sections"][0] = {"h": "x", "p": 5, "li": [7]}
+        odd["terms"] = "なし"
+        out = pages.check_online(odd)
+        self.assertTrue(any("p は空でない" in x for x in out))
+        self.assertTrue(any("li は空でない" in x for x in out))
+        self.assertIn("terms がありません", out)
 
     def test_terms(self):
         t = pages.terms("sumo", self.CFG, self.PG, ONLINE)
