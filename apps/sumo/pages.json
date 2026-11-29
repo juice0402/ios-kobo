@@ -1,12 +1,12 @@
 {
   "web": {
     "name": {
-      "ja": "PAPER SUMO",
-      "en": "PAPER SUMO"
+      "ja": "紙一重",
+      "en": "KAMIHITOE"
     },
     "game": {
       "repo": "juice0402/sumo-game",
-      "ref": "9c5bb64a5399621208ae9d6f5a38222b3271545b"
+      "ref": "2c349b4253ac58f2333c685b671f8dea3f6c5a4e"
     },
     "privacy": {
       "stored": {
