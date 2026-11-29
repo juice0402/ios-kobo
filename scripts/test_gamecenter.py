@@ -7,7 +7,7 @@
   - prepare.py：gamecenter.json を写す・Game Center を有効にする（entitlements・Info.plist）
   - asc.py setup --game-center：実績を作る順番・何回動かしても同じ・ちがえば直す
   - asc.py gc-pending・submit-review：版といっしょに審査に出す部品
-  - pages.py：プライバシーポリシーの Game Center の文
+  - pages.py：プライバシーポリシーの Game Center の文・オンライン対戦（online.json）の利用規約とプライバシーポリシー
 """
 import io
 import json
@@ -644,6 +644,98 @@ class PagesTest(unittest.TestCase):
         self.assertIn("最高スコアを Apple の Game Center に送り、ランキングにのせます。", lb)
         none = pages.privacy("imo", self.CFG, {}, set())
         self.assertNotIn("<h3>Game Center</h3>", none)
+
+
+ONLINE = {
+    "date": "2026-12-01",
+    "privacy": {
+        "ja": {"intro": "オンライン対戦を使うときだけ、下のものを送ります。", "sections": [
+            {"h": "送るもの", "li": ["部屋の番号", "力士の形"]},
+            {"h": "子どもの利用", "p": ["名前やメールアドレスは送りません。"]}]},
+        "en": {"intro": "We send the following only when you play online.", "sections": [
+            {"h": "What we send", "li": ["room number", "rikishi shape"]}]}},
+    "terms": {
+        "ja": {"intro": "この規約は、オンライン対戦の決まりです。", "sections": [
+            {"h": "相手", "p": ["相手にコンピューターがまじることがあります。"]}]},
+        "en": {"intro": "These terms cover online play.", "sections": [
+            {"h": "Opponents", "p": ["Some opponents may be computer players."]}]}},
+}
+
+
+class PagesOnlineTest(unittest.TestCase):
+    """オンライン対戦のあるゲーム（docs/kobo/online.json）：利用規約とプライバシーポリシー"""
+    CFG = {"name": {"ja": "紙", "en": "Paper"}, "game": {"repo": "juice0402/sumo-game", "ref": "abc"}, "_web": True, "_icon": False}
+    PG = {"about": {"ja": "あ", "en": "a"}, "workshopUrl": "https://asobi-talk.com/kobo/",
+          "faq": {"ja": [["q", "a"]], "en": [["q", "a"]]}}
+
+    def test_read(self):
+        urls = []
+        got = pages.online_text(self.CFG, fetch=lambda u: urls.append(u) or json.dumps(ONLINE))
+        self.assertEqual(urls, ["https://raw.githubusercontent.com/juice0402/sumo-game/abc/docs/kobo/online.json"])
+        self.assertEqual(got["date"], "2026-12-01")
+        self.assertIsNone(pages.online_text(self.CFG, fetch=lambda u: None))
+
+    def test_check(self):
+        self.assertEqual(pages.check_online(ONLINE), [])
+        bad = json.loads(json.dumps(ONLINE))
+        bad["date"] = "12/1"
+        del bad["terms"]["en"]
+        bad["privacy"]["ja"]["sections"][0] = {"h": "x", "p": ["<b>太字</b>"], "img": "a.png"}
+        out = pages.check_online(bad)
+        self.assertTrue(any("date" in x for x in out))
+        self.assertIn("terms.en がありません", out)
+        self.assertTrue(any("知らない欄" in x for x in out))
+        self.assertTrue(any("< >" in x for x in out))
+        with self.assertRaises(SystemExit):
+            pages.online_text(self.CFG, fetch=lambda u: json.dumps(bad))
+        odd = json.loads(json.dumps(ONLINE))   # 文字でないもの・まちがった形でも、止まらずに一覧を返す
+        odd["privacy"]["ja"]["sections"][0] = {"h": "x", "p": 5, "li": [7]}
+        odd["terms"] = "なし"
+        out = pages.check_online(odd)
+        self.assertTrue(any("p は空でない" in x for x in out))
+        self.assertTrue(any("li は空でない" in x for x in out))
+        self.assertIn("terms がありません", out)
+
+    def test_terms(self):
+        t = pages.terms("sumo", self.CFG, self.PG, ONLINE)
+        self.assertIn("<h2>利用規約</h2>", t)
+        self.assertIn("相手にコンピューターがまじることがあります。", t)
+        self.assertIn("Some opponents may be computer players.", t)
+        self.assertIn(pages.esc(pages.FORM), t)
+        self.assertIn("制定：2026-12-01", t)
+        self.assertNotIn("icon.png", t)   # アイコンがまだないゲーム
+
+    def test_privacy_online(self):
+        p = pages.privacy("sumo", self.CFG, self.PG, set(), ONLINE)
+        self.assertIn("オンライン対戦を使うときだけ、下のものを送ります。", p)
+        self.assertIn("<li>部屋の番号</li>", p)
+        self.assertNotIn("個人情報を集めません", p)
+        self.assertNotIn("<h3>子どもの利用</h3>\n<p>年齢にかかわらず", p)
+        self.assertIn("データを消したいとき", p)
+        self.assertIn("サーバーにも預けます", p)
+        self.assertNotIn("外へは送りません", p)
+        self.assertNotIn("従います。 ", p)
+        self.assertIn('href="terms.html"', p)
+        self.assertIn("制定：2026-12-01", p)
+
+    def test_support_web(self):
+        s = pages.support("sumo", self.CFG, self.PG, ONLINE)
+        self.assertIn("このゲームについて", s)
+        self.assertIn('href="terms.html#ja"', s)
+        self.assertIn("ブラウザ版", s)
+        self.assertIn("使っている機種・ブラウザ", s)
+        app = pages.support("imo", {**self.CFG, "_web": False, "_icon": True}, {**self.PG, "browserVersion": True})
+        self.assertIn("このアプリについて", app)
+        self.assertNotIn("terms.html", app)
+        self.assertIn("iOS のバージョン", app)
+
+    def test_sumo_pages_json(self):
+        pg = json.loads((HERE.parent / "apps/sumo/pages.json").read_text(encoding="utf-8"))
+        self.assertFalse((HERE.parent / "apps/sumo/app.json").exists())   # ページだけ（ビルドの check に入らない）
+        self.assertTrue(pg["online"])
+        for k in ("name", "game", "privacy"):
+            self.assertIn(k, pg["web"])
+        self.assertEqual(len(pg["faq"]["ja"]), len(pg["faq"]["en"]))
 
 
 if __name__ == "__main__":
