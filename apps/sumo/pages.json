@@ -6,7 +6,7 @@
     },
     "game": {
       "repo": "juice0402/sumo-game",
-      "ref": "2c349b4253ac58f2333c685b671f8dea3f6c5a4e"
+      "ref": "6bb8772fc05c85fc335f5b50988ae1ca37d4631d"
     },
     "privacy": {
       "stored": {
@@ -16,13 +16,13 @@
     }
   },
   "online": true,
-  "browserVersion": false,
+  "browserVersion": true,
   "privacyDate": "",
   "about": {
     "ja": "一枚の紙を指で切りぬいた形が、そのまま力士になる紙相撲のゲームです。作った力士で、ほかの人の力士とオンラインで取組をします。",
     "en": "A paper sumo game: the shape you cut out of a sheet of paper becomes your rikishi, and it wrestles other players' rikishi online. The game is in Japanese."
   },
-  "workshopUrl": "https://asobi-talk.com/kobo/",
+  "workshopUrl": "https://asobi-talk.com/kobo/kamihitoe",
   "faq": {
     "ja": [
       ["音が出ません", "端末の音量と、ゲームのせっていの音を確かめてください。iPhone は消音スイッチがサイレントだと鳴りません。"],
