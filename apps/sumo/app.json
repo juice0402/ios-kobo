@@ -1,0 +1,84 @@
+{
+  "bundleId": "com.asobi-talk.kamihitoe",
+  "version": "1.0",
+  "name": {
+    "ja": "紙一重",
+    "en": "KAMIHITOE"
+  },
+  "game": {
+    "repo": "juice0402/sumo-game",
+    "ref": "6a93c2e394df4bce0c3098e5c31819f997168c4d",
+    "file": "index.html",
+    "extra": [
+      "assets"
+    ]
+  },
+  "origin": "scheme",
+  "languages": [
+    "ja"
+  ],
+  "langGlobals": [],
+  "devices": [
+    "iphone",
+    "ipad"
+  ],
+  "iphoneOrientation": "portrait",
+  "safeArea": "ignore",
+  "gameCenter": {
+    "leaderboard": "sumo_best"
+  },
+  "background": "#201E1B",
+  "category": "public.app-category.sports-games",
+  "store": {
+    "primaryCategory": "GAMES",
+    "subcategories": [
+      "GAMES_SPORTS",
+      "GAMES_STRATEGY"
+    ],
+    "copyright": "2026 Hanpen (asobi-talk.com)",
+    "thirdPartyContent": true
+  },
+  "privacy": {
+    "stored": {
+      "ja": "作った力士（形・四股名・称号）、帳面（取組の記録）、小判と持ち物、オンライン対戦の部屋の番号と合鍵、せってい",
+      "en": "the rikishi you made (shapes, ring names and titles), your record book, your koban and items, your online room number and key, and your settings"
+    }
+  },
+  "screenshots": {
+    "languages": [
+      "ja"
+    ],
+    "scenes": [
+      {
+        "name": "1-title",
+        "wait": 2,
+        "js": "location.hash='shot=title'",
+        "settle": true
+      },
+      {
+        "name": "2-cut",
+        "wait": 2,
+        "js": "location.hash='shot=cut'",
+        "settle": true
+      },
+      {
+        "name": "3-bout",
+        "wait": 2,
+        "js": "location.hash='shot=bout'",
+        "settle": true
+      },
+      {
+        "name": "4-kaijo",
+        "wait": 2,
+        "js": "location.hash='shot=kaijo'",
+        "settle": true
+      },
+      {
+        "name": "5-result",
+        "wait": 2,
+        "js": "location.hash='shot=result'",
+        "settle": true
+      }
+    ]
+  }
+}

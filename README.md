@@ -178,6 +178,7 @@ iPhone 886×1920・iPad 1200×1600、15〜30秒、30fps、H.264、無音のス�
 1. `apps/<名前>/` に app.json・icon.png・store/・pages.json・ART.md（絵と音の一覧。プロジェクトの claude/game-art-rule.md の A・B・C）を置く（hiragana-balance をまねる）。B の絵はアプリに入れない
    - pages.json の `browserVersion: false`＝ブラウザ版がまだ工房にない（サポートのページは「ほかのゲームは工房で」の文になる）
    - スクショの場面をボタンの click で作りにくいゲームは、ゲームの側に「自動のためし（navigator.webdriver）のときだけ動く」場面を用意して、台本で呼んでもよい（パチおばの `location.hash='shot=play:7'`。人がさわるアプリでは動かない）
+   - `"origin": "scheme"` のアプリ（fetch で wasm や曲を読む）は、shots.py が手元の小さなサーバー（127.0.0.1）からゲームを開く（file:// では読めないため）。場面の `"settle": true`＝ページの時計（performance.now）が止まるまで待ってから撮る（作りものの時計で決まった秒に止めるゲーム・紙一重。上限 `settleMax` 秒・ふだん 180）
 2. `python3 scripts/pages.py` で docs/ を作りなおしてコミット
 3. Actions で check → スクショを見て OK なら testflight
 

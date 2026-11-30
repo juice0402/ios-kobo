@@ -34,6 +34,19 @@ def app_zoom(css_w, css_h, fit):
     return 1.0 if z <= 1.15 else int(z * 20) / 20
 
 
+def serve_game(game_dir):
+    """app.json の "origin": "scheme" のゲーム（fetch で wasm や曲を読む）は、file:// では読めないので、
+    手元の小さなサーバー（127.0.0.1）から開く。アプリの kobo://localhost/ と同じく、ゲームのフォルダが根になる"""
+    import functools
+    import http.server
+    import threading
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(game_dir))
+    handler.log_message = lambda *a, **k: None
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, f"http://127.0.0.1:{httpd.server_address[1]}/"
+
+
 async def render(app):
     from playwright.async_api import async_playwright
 
@@ -45,6 +58,11 @@ async def render(app):
     out = ROOT / "build" / app / "fastlane" / "screenshots"
     fit = cfg.get("fitSize") if cfg.get("zoom", "page") != "game" else None  # "game" はゲームが自分で拡大する
     globals_ = [g for g in cfg.get("langGlobals", []) if re.fullmatch(r"[A-Za-z_$][\w$]*", g)]
+    httpd = None
+    url = game.as_uri()
+    if cfg.get("origin") == "scheme":
+        httpd, base = serve_game(game.parent)
+        url = base + game.name
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None, args=["--autoplay-policy=no-user-gesture-required"])
@@ -68,11 +86,21 @@ async def render(app):
                     page = await ctx.new_page()
                     errors = []
                     page.on("pageerror", lambda e: errors.append(str(e)))
-                    await page.goto(game.as_uri())
+                    await page.goto(url)
                     await page.wait_for_timeout(400)
                     if scene.get("js"):
                         await page.evaluate(scene["js"])
                     await page.wait_for_timeout(int(float(scene["wait"]) * 1000))
+                    if scene.get("settle"):   # 場面の時計（performance.now）が止まるまで待つ（作りものの時計で決まった秒に止めるゲーム・遅い PC でも同じ絵に）
+                        last = None
+                        for _ in range(int(float(scene.get("settleMax", 180)) / 0.7)):
+                            now = await page.evaluate("performance.now()")
+                            if now == last:
+                                break
+                            last = now
+                            await page.wait_for_timeout(700)
+                        else:
+                            print(f"::warning::{lang} {scene['name']} {kind}: settleMax まで時計が止まらなかった")
                     dest = out / lang / f"{scene['name']}-{kind}.png"
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     await page.screenshot(path=str(dest))
@@ -83,6 +111,8 @@ async def render(app):
                     if errors:
                         print(f"::warning::{lang} {scene['name']} {kind}: {errors[0][:200]}")
         await browser.close()
+    if httpd:
+        httpd.shutdown()
 
 
 def runtime_version(key):
