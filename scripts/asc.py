@@ -594,6 +594,12 @@ def review_detail(ver_id):
     return made["data"]["id"]
 
 
+def ensure_review_detail(app):
+    """版の「App Review に関する情報」がなければ作る（新しいアプリの1回目。deliver は無いと「No data」で止まる・11/30 紙一重）"""
+    _, ver = review_version(app)
+    print(f"App Review に関する情報: {review_detail(ver['id'])}（版 {ver['attributes'].get('versionString')}）")
+
+
 def upload_attachment(detail_id, path, wait=120):
     import hashlib
     with open(path, "rb") as f:
@@ -1010,6 +1016,8 @@ if __name__ == "__main__":
         analytics(sys.argv[2])
     elif len(sys.argv) >= 4 and sys.argv[1] == "attach":
         attach(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "review-detail":
+        ensure_review_detail(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "promo":
         promo(sys.argv[2])
     elif len(sys.argv) >= 4 and sys.argv[1] == "experiment":

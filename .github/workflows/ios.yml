@@ -239,6 +239,8 @@ jobs:
           GC_PENDING: ${{ steps.gc.outputs.gc_pending }}
         run: |
           python3 scripts/asc.py key-json "$RUNNER_TEMP/asc_key.json"
+          # 新しいアプリの1回目は「App Review に関する情報」がまだなく、deliver が「No data」で止まる（11/30 紙一重）→ 先に作る
+          python3 scripts/asc.py review-detail "$APP"
           SUBMIT=false; [ "$MODE" = review ] && [ "$GC_PENDING" != true ] && SUBMIT=true
           # review は文とスクショを送らない（先に store で送る）。deliver は文を送るとき、審査の添付ファイル（画面収録など）を消すため（11/10 パチおばで動画が消えた）
           SKIP=""; [ "$MODE" = review ] && SKIP="--skip_metadata true --skip_screenshots true"
