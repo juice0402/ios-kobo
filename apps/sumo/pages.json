@@ -1,20 +1,4 @@
 {
-  "web": {
-    "name": {
-      "ja": "紙一重",
-      "en": "KAMIHITOE"
-    },
-    "game": {
-      "repo": "juice0402/sumo-game",
-      "ref": "6bb8772fc05c85fc335f5b50988ae1ca37d4631d"
-    },
-    "privacy": {
-      "stored": {
-        "ja": "作った力士（形・四股名・称号）、帳面（取組の記録）、小判と持ち物、オンライン対戦の部屋の番号と合鍵、せってい",
-        "en": "the rikishi you made (shapes, ring names and titles), your record book, your koban and items, your online room number and key, and your settings"
-      }
-    }
-  },
   "online": true,
   "browserVersion": true,
   "privacyDate": "",
@@ -25,20 +9,56 @@
   "workshopUrl": "https://asobi-talk.com/kobo/kamihitoe",
   "faq": {
     "ja": [
-      ["音が出ません", "端末の音量と、ゲームのせっていの音を確かめてください。iPhone は消音スイッチがサイレントだと鳴りません。"],
-      ["セーブはどこに残りますか", "この端末の中です。オンライン対戦を使うと、引き継ぎのために、保存をサーバーにも預けます。"],
-      ["別の端末で続けたいです", "前の端末のせっていで「引き継ぎコードを出す」を押し、新しい端末のせっていの「引き継ぐ」にコードを入れてください。引き継ぐと、前の端末ではオンライン対戦が使えなくなります。"],
-      ["へんな形や名前の力士がいました", "取組の結果か、帳面の取組の記録にある「通報」から知らせてください。すぐにみんなから見えなくなります。通報した相手とは、もう当たりません。"],
-      ["オンライン対戦のデータを消したいです", "せっていの「データを消す」で、サーバーにある部屋・力士・預けた保存・取組の記録も消えます。"],
-      ["ネットにつないでいないと遊べませんか", "稽古・力士づくり・帳面は、つながなくても遊べます。本場所と巡業はネットが必要です。"]
+      [
+        "音が出ません",
+        "端末の音量と、ゲームのせっていの音を確かめてください。iPhone は消音スイッチがサイレントだと鳴りません。"
+      ],
+      [
+        "セーブはどこに残りますか",
+        "この端末の中です。オンライン対戦を使うと、引き継ぎのために、保存をサーバーにも預けます。"
+      ],
+      [
+        "別の端末で続けたいです",
+        "前の端末のせっていで「引き継ぎコードを出す」を押し、新しい端末のせっていの「引き継ぐ」にコードを入れてください。引き継ぐと、前の端末ではオンライン対戦が使えなくなります。"
+      ],
+      [
+        "へんな形や名前の力士がいました",
+        "取組の結果か、帳面の取組の記録にある「通報」から知らせてください。すぐにみんなから見えなくなります。通報した相手とは、もう当たりません。"
+      ],
+      [
+        "オンライン対戦のデータを消したいです",
+        "せっていの「データを消す」で、サーバーにある部屋・力士・預けた保存・取組の記録も消えます。"
+      ],
+      [
+        "ネットにつないでいないと遊べませんか",
+        "稽古・力士づくり・帳面は、つながなくても遊べます。本場所と巡業はネットが必要です。"
+      ]
     ],
     "en": [
-      ["There is no sound", "Please check your device volume and the sound settings in the game. On iPhone, the game stays quiet when the device is set to Silent."],
-      ["Where is my progress saved?", "On your device. If you play online, a copy is also kept on our server so you can move to another device."],
-      ["I want to continue on another device", "On your old device, open the settings and choose to show a transfer code. Enter the code in the settings on your new device. After the transfer, the old device can no longer play online."],
-      ["I saw a rikishi with a strange shape or name", "Please use Report on the bout result or in the bout records of your record book. It is hidden from everyone right away. You will not be matched with that player again."],
-      ["I want to delete my online data", "Delete Data in the settings also deletes your room, rikishi, saved copy and bout records from our server."],
-      ["Do I need an internet connection?", "Practice, making rikishi and the record book work offline. Honbasho and Jungyo need a connection."]
+      [
+        "There is no sound",
+        "Please check your device volume and the sound settings in the game. On iPhone, the game stays quiet when the device is set to Silent."
+      ],
+      [
+        "Where is my progress saved?",
+        "On your device. If you play online, a copy is also kept on our server so you can move to another device."
+      ],
+      [
+        "I want to continue on another device",
+        "On your old device, open the settings and choose to show a transfer code. Enter the code in the settings on your new device. After the transfer, the old device can no longer play online."
+      ],
+      [
+        "I saw a rikishi with a strange shape or name",
+        "Please use Report on the bout result or in the bout records of your record book. It is hidden from everyone right away. You will not be matched with that player again."
+      ],
+      [
+        "I want to delete my online data",
+        "Delete Data in the settings also deletes your room, rikishi, saved copy and bout records from our server."
+      ],
+      [
+        "Do I need an internet connection?",
+        "Practice, making rikishi and the record book work offline. Honbasho and Jungyo need a connection."
+      ]
     ]
   }
 }

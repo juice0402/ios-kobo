@@ -733,12 +733,12 @@ class PagesOnlineTest(unittest.TestCase):
         self.assertNotIn("terms.html", app)
         self.assertIn("iOS のバージョン", app)
 
-    def test_sumo_pages_json(self):
+    def test_sumo_pages_json(self):   # 11/30 からアプリ（app.json）。オンライン対戦の利用規約つき
         pg = json.loads((HERE.parent / "apps/sumo/pages.json").read_text(encoding="utf-8"))
-        self.assertFalse((HERE.parent / "apps/sumo/app.json").exists())   # ページだけ（ビルドの check に入らない）
+        cfg = json.loads((HERE.parent / "apps/sumo/app.json").read_text(encoding="utf-8"))
         self.assertTrue(pg["online"])
-        for k in ("name", "game", "privacy"):
-            self.assertIn(k, pg["web"])
+        self.assertNotIn("web", pg)   # app.json があるときは web を使わない（二重にしない）
+        self.assertEqual(cfg.get("origin"), "scheme")
         self.assertEqual(len(pg["faq"]["ja"]), len(pg["faq"]["en"]))
 
 
