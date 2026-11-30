@@ -72,6 +72,7 @@ Actions の「App Store の数字」が毎日 10:17（日本時間）に、App S
 - テストは `python3 scripts/test_asc_experiment.py`（にせの App Store Connect。ios.yml の check でも動く）
 
 ## 審査の添付ファイル（App Review の画面収録・asc.py attach）
+- store と review は deliver の前に `asc.py review-detail <app>` で版の「App Review に関する情報」を作っておく（新しいアプリの1回目はまだなく、deliver が審査の添付を読みにいって「No data」で止まった・11/30 紙一重）
 
 新しいアプリの1本目は「Guideline 2.1 Information Needed」で戻ることがあるので、実機（iPad・最新の iPadOS）の画面収録を審査の添付ファイルに入れる。審査のメモ（目的・あそび方など）と連絡先は、いまも App Store Connect の画面で入れる。
 

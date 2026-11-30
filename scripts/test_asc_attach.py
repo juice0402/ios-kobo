@@ -111,6 +111,16 @@ class AttachTest(unittest.TestCase):
         post = next(b for m, p, b in fake.log if m == "POST" and p == "/appStoreReviewAttachments")
         self.assertEqual(post["data"]["relationships"]["appStoreReviewDetail"]["data"]["id"], "D2")
 
+    def test_review_detail_command_makes_it_once(self):   # store の deliver の前（新しいアプリの1回目）
+        fake = FakeASC(detail=False)
+        asc.call = fake.call
+        asc.ensure_review_detail("game")
+        self.assertEqual(sum(1 for m, p, _ in fake.log if m == "POST" and p == "/appStoreReviewDetails"), 1)
+        fake2 = FakeASC()
+        asc.call = fake2.call
+        asc.ensure_review_detail("game")                 # もうあるときは作らない
+        self.assertFalse(any(m == "POST" for m, _, _ in fake2.log))
+
     def test_stops_when_version_is_in_review(self):
         fake = FakeASC(states=[{"versionString": "1.1", "appStoreState": "WAITING_FOR_REVIEW"}])
         asc.call = fake.call
