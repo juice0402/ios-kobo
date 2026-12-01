@@ -351,10 +351,12 @@ class FakeASC:
             self.ver_build = {"id": body["data"]["id"], "attributes": {"version": "171.1"}}
             return {}
         if path.startswith("/reviewSubmissions?"):
-            return {"data": [{"id": s} for s in self.subs]}
+            return {"data": [s if isinstance(s, dict) else {"id": s} for s in self.subs]}
         if method == "POST" and path == "/reviewSubmissions":
             self.subs.append("SUB1")
             return {"data": {"id": "SUB1"}}
+        if method == "PATCH" and path.startswith("/reviewSubmissions/"):
+            return {"data": {}}
         if method == "POST" and path == "/reviewSubmissionItems":
             if self.item_error and "appStoreVersion" not in rel:
                 raise asc.ApiError(*self.item_error)
@@ -562,11 +564,35 @@ class ReviewTest(AscBase):
 
     def test_build_already_attached_is_kept(self):
         fake, _ = self.made({"imo_first": ["PREPARE_FOR_SUBMISSION"]})
-        fake.ver_build = {"id": "B5", "attributes": {"version": "170.1"}}
+        fake.ver_build = {"id": "B9", "attributes": {"version": "171.1"}}   # いちばん新しいビルドがついている
         r, out = quiet(asc.submit_review, "imo")
         self.assertIs(r, True, out)
         self.assertFalse(any(p.endswith("/relationships/build") for _, p, _ in fake.log))
         self.assertIn("ついている", out)
+
+    def test_old_build_is_replaced_with_newest(self):   # 12/1 シップと PATH：戻された版に前のビルドがついたままだった
+        fake, _ = self.made({"imo_first": ["PREPARE_FOR_SUBMISSION"]})
+        fake.ver_build = {"id": "B5", "attributes": {"version": "170.1"}}
+        r, out = quiet(asc.submit_review, "imo")
+        self.assertIs(r, True, out)
+        patch = next(b for m, p, b in fake.log if p.endswith("/relationships/build"))
+        self.assertEqual(patch["data"]["id"], "B9")
+        self.assertIn("前は 170.1", out)
+
+    def test_rejected_submission_is_resubmitted(self):   # 12/1：戻された審査（未解決の問題）に版と部品が入っている
+        fake, _ = self.made({"imo_first": ["READY_FOR_REVIEW"]}, item_error=(409, "CANNOT_ADD_TO_REVIEW_NON_DRAFT_STATE"))
+        fake.ver_build = {"id": "B5", "attributes": {"version": "170.1"}}
+        fake.subs += [{"id": "OLD", "attributes": {"state": "UNRESOLVED_ISSUES"}},
+                      {"id": "DRAFT", "attributes": {"state": "READY_FOR_REVIEW"}}]
+        r, out = quiet(asc.submit_review, "imo")
+        self.assertIs(r, True, out)
+        steps = [(m, p) for m, p, _ in fake.log if m != "GET"]
+        self.assertEqual(steps, [("PATCH", "/appStoreVersions/V1/relationships/build"),
+                                 ("PATCH", "/reviewSubmissions/DRAFT"), ("PATCH", "/reviewSubmissions/OLD")])
+        bodies = {p: b["data"]["attributes"] for m, p, b in fake.log if m == "PATCH" and p.startswith("/reviewSubmissions/")}
+        self.assertEqual(bodies, {"/reviewSubmissions/DRAFT": {"canceled": True}, "/reviewSubmissions/OLD": {"submitted": True}})
+        self.assertFalse(any(p == "/reviewSubmissionItems" for _, p, _ in fake.log))
+        self.assertIn("submitted=true", out)
 
     def test_no_build_stops_before_draft(self):
         fake, _ = self.made({"imo_first": ["PREPARE_FOR_SUBMISSION"]})
