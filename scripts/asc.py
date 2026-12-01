@@ -394,22 +394,27 @@ def gc_pending(app):
 
 
 def attach_build(conf_app, ver):
-    """版にビルドがついていなければ、同じ版の番号の、使えるいちばん新しいビルドをつける。
+    """版に、同じ版の番号の、使えるいちばん新しいビルドをつける（ついているビルドが古ければ取りかえる）。
     fastlane deliver はビルドを審査に出すときにだけ選ぶので、Game Center の部品があって deliver で出さないとき
-    版にビルドがなく、reviewSubmissionItems が「not in valid state」で断られた（11/28）"""
+    版にビルドがなく、reviewSubmissionItems が「not in valid state」で断られた（11/28）。
+    戻された版を直したビルドで出しなおすとき、前のビルドがついたままだった（12/1 シップと PATH）"""
     vs = ver["attributes"].get("versionString")
     now = (call("GET", f"/appStoreVersions/{ver['id']}/build").get("data") or {})
-    if now.get("id"):
-        print(f"版 {vs} のビルド: {(now.get('attributes') or {}).get('version', now['id'])}（ついている）")
-        return now["id"]
+    name = lambda b: (b.get("attributes") or {}).get("version", b["id"])
     q = urllib.parse.urlencode({"filter[app]": conf_app["id"], "filter[preReleaseVersion.version]": vs,
                                 "filter[processingState]": "VALID", "sort": "-uploadedDate", "limit": 1})
     builds = call("GET", f"/builds?{q}").get("data", [])
     if not builds:
+        if now.get("id"):
+            print(f"版 {vs} のビルド: {name(now)}（ついている）")
+            return now["id"]
         sys.exit(f"::error::版 {vs} に使えるビルドがありません（testflight を先に動かし、処理が終わってから）")
     b = builds[0]
+    if now.get("id") == b["id"]:
+        print(f"版 {vs} のビルド: {name(now)}（ついている・いちばん新しい）")
+        return now["id"]
     call("PATCH", f"/appStoreVersions/{ver['id']}/relationships/build", {"data": {"type": "builds", "id": b["id"]}})
-    print(f"版 {vs} にビルド {(b.get('attributes') or {}).get('version', b['id'])} をつけました")
+    print(f"版 {vs} にビルド {name(b)} をつけました" + (f"（前は {name(now)}）" if now.get("id") else ""))
     return b["id"]
 
 
@@ -419,10 +424,53 @@ def submit_review(app):
     conf_app, ver = review_version(app)
     items = gc_pending_items(conf_app["id"])
     attach_build(conf_app, ver)
-    q = urllib.parse.urlencode({"filter[app]": conf_app["id"], "filter[platform]": "IOS", "filter[state]": "READY_FOR_REVIEW"})
-    subs = call("GET", f"/reviewSubmissions?{q}").get("data", [])
+    q = urllib.parse.urlencode({"filter[app]": conf_app["id"], "filter[platform]": "IOS",
+                                "filter[state]": "READY_FOR_REVIEW,UNRESOLVED_ISSUES"})
+    found = call("GET", f"/reviewSubmissions?{q}").get("data", [])
+    state = lambda x: (x.get("attributes") or {}).get("state") or "READY_FOR_REVIEW"
+    for x in found:
+        print(f"審査: {x['id']}（{state(x)}）")
+    back = [x for x in found if state(x) == "UNRESOLVED_ISSUES"]
+    if back:
+        # 戻された審査（未解決の問題）には、版と Game Center の部品がもう入っている → ビルドを取りかえて、それをそのまま出しなおす。
+        # 前の回に作ってしまった下書き（READY_FOR_REVIEW）は消す（同じ版が2つの審査に入らないように）
+        # 下書きは取り消せない（Resource is not in cancellable state・12/1）ので、中の物を抜いて空にする
+        for x in found:
+            if state(x) == "READY_FOR_REVIEW":
+                for it in call("GET", f"/reviewSubmissions/{x['id']}/items?limit=50").get("data", []):
+                    try:
+                        call("DELETE", f"/reviewSubmissionItems/{it['id']}", soft=True)
+                        print(f"審査の下書き {x['id']}: {it['id']} を抜きました（戻された審査で出しなおすため）")
+                    except ApiError as e:
+                        print(f"::warning::審査の下書き {x['id']} から {it['id']} を抜けませんでした: {e}")
+        sub = back[0]["id"]
+        # 戻された審査の中の物（版・Game Center の部品）に「直した」（resolved）の印をつけてから出しなおす
+        for it in call("GET", f"/reviewSubmissions/{sub}/items?limit=50").get("data", []):
+            st = (it.get("attributes") or {}).get("state")
+            print(f"戻された審査の中: {it['id']}（{st}）")
+            if st == "REJECTED":   # 戻された物だけ（READY_FOR_REVIEW の部品は resolved をつけられない）
+                try:
+                    call("PATCH", f"/reviewSubmissionItems/{it['id']}", {"data": {"type": "reviewSubmissionItems", "id": it["id"],
+                                                                         "attributes": {"resolved": True}}}, soft=True)
+                    print(f"  {it['id']}: 直した（resolved）の印をつけました")
+                except ApiError as e:
+                    print(f"::warning::{it['id']} に resolved をつけられませんでした: {e}")
+        for k in range(4):   # ビルドを取りかえた直後は「Version is not ready to be submitted yet, please try again later」のことがある
+            try:
+                call("PATCH", f"/reviewSubmissions/{sub}", {"data": {"type": "reviewSubmissions", "id": sub,
+                                                                   "attributes": {"submitted": True}}}, soft=True)
+                break
+            except ApiError as e:
+                if k == 3 or "try again later" not in str(e):
+                    raise
+                print(f"まだ出しなおせない（{k + 1}回目）。30秒待ってもう一度")
+                time.sleep(30)
+        print(f"::notice::戻された審査を出しなおしました（{sub}・版と Game Center の部品はそのまま）")
+        output("submitted", "true")
+        return True
+    subs = [x["id"] for x in found]
     if subs:
-        sub = subs[0]["id"]
+        sub = subs[0]
         print("審査の下書き: あり（それに足す）")
     else:
         sub = call("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
