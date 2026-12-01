@@ -358,7 +358,11 @@ class FakeASC:
         if method == "PATCH" and path.startswith("/reviewSubmissions/"):
             return {"data": {}}
         if path.startswith("/reviewSubmissions/") and "/items" in path:
+            if path.startswith("/reviewSubmissions/OLD/"):
+                return {"data": [{"id": "IT-OLD", "attributes": {"state": "REJECTED"}}]}
             return {"data": [{"id": "IT-V"}]}
+        if method == "PATCH" and path.startswith("/reviewSubmissionItems/"):
+            return {"data": {}}
         if method == "DELETE" and path.startswith("/reviewSubmissionItems/"):
             return {}
         if method == "POST" and path == "/reviewSubmissionItems":
@@ -592,7 +596,10 @@ class ReviewTest(AscBase):
         self.assertIs(r, True, out)
         steps = [(m, p) for m, p, _ in fake.log if m != "GET"]
         self.assertEqual(steps, [("PATCH", "/appStoreVersions/V1/relationships/build"),
-                                 ("DELETE", "/reviewSubmissionItems/IT-V"), ("PATCH", "/reviewSubmissions/OLD")])
+                                 ("DELETE", "/reviewSubmissionItems/IT-V"), ("PATCH", "/reviewSubmissionItems/IT-OLD"),
+                                 ("PATCH", "/reviewSubmissions/OLD")])
+        resolved = next(b for m, p, b in fake.log if m == "PATCH" and p == "/reviewSubmissionItems/IT-OLD")
+        self.assertEqual(resolved["data"]["attributes"], {"resolved": True})
         bodies = {p: b["data"]["attributes"] for m, p, b in fake.log if m == "PATCH" and p.startswith("/reviewSubmissions/")}
         self.assertEqual(bodies, {"/reviewSubmissions/OLD": {"submitted": True}})
         self.assertFalse(any(p == "/reviewSubmissionItems" for _, p, _ in fake.log))

@@ -444,6 +444,17 @@ def submit_review(app):
                     except ApiError as e:
                         print(f"::warning::審査の下書き {x['id']} から {it['id']} を抜けませんでした: {e}")
         sub = back[0]["id"]
+        # 戻された審査の中の物（版・Game Center の部品）に「直した」（resolved）の印をつけてから出しなおす
+        for it in call("GET", f"/reviewSubmissions/{sub}/items?limit=50").get("data", []):
+            st = (it.get("attributes") or {}).get("state")
+            print(f"戻された審査の中: {it['id']}（{st}）")
+            if st in ("REJECTED", "READY_FOR_REVIEW", None):
+                try:
+                    call("PATCH", f"/reviewSubmissionItems/{it['id']}", {"data": {"type": "reviewSubmissionItems", "id": it["id"],
+                                                                         "attributes": {"resolved": True}}}, soft=True)
+                    print(f"  {it['id']}: 直した（resolved）の印をつけました")
+                except ApiError as e:
+                    print(f"::warning::{it['id']} に resolved をつけられませんでした: {e}")
         for k in range(4):   # ビルドを取りかえた直後は「Version is not ready to be submitted yet, please try again later」のことがある
             try:
                 call("PATCH", f"/reviewSubmissions/{sub}", {"data": {"type": "reviewSubmissions", "id": sub,
