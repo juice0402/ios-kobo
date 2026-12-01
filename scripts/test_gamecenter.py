@@ -357,6 +357,10 @@ class FakeASC:
             return {"data": {"id": "SUB1"}}
         if method == "PATCH" and path.startswith("/reviewSubmissions/"):
             return {"data": {}}
+        if path.startswith("/reviewSubmissions/") and "/items" in path:
+            return {"data": [{"id": "IT-V"}]}
+        if method == "DELETE" and path.startswith("/reviewSubmissionItems/"):
+            return {}
         if method == "POST" and path == "/reviewSubmissionItems":
             if self.item_error and "appStoreVersion" not in rel:
                 raise asc.ApiError(*self.item_error)
@@ -588,9 +592,9 @@ class ReviewTest(AscBase):
         self.assertIs(r, True, out)
         steps = [(m, p) for m, p, _ in fake.log if m != "GET"]
         self.assertEqual(steps, [("PATCH", "/appStoreVersions/V1/relationships/build"),
-                                 ("PATCH", "/reviewSubmissions/DRAFT"), ("PATCH", "/reviewSubmissions/OLD")])
+                                 ("DELETE", "/reviewSubmissionItems/IT-V"), ("PATCH", "/reviewSubmissions/OLD")])
         bodies = {p: b["data"]["attributes"] for m, p, b in fake.log if m == "PATCH" and p.startswith("/reviewSubmissions/")}
-        self.assertEqual(bodies, {"/reviewSubmissions/DRAFT": {"canceled": True}, "/reviewSubmissions/OLD": {"submitted": True}})
+        self.assertEqual(bodies, {"/reviewSubmissions/OLD": {"submitted": True}})
         self.assertFalse(any(p == "/reviewSubmissionItems" for _, p, _ in fake.log))
         self.assertIn("submitted=true", out)
 

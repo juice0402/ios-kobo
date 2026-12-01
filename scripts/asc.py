@@ -434,17 +434,26 @@ def submit_review(app):
     if back:
         # 戻された審査（未解決の問題）には、版と Game Center の部品がもう入っている → ビルドを取りかえて、それをそのまま出しなおす。
         # 前の回に作ってしまった下書き（READY_FOR_REVIEW）は消す（同じ版が2つの審査に入らないように）
+        # 下書きは取り消せない（Resource is not in cancellable state・12/1）ので、中の物を抜いて空にする
         for x in found:
             if state(x) == "READY_FOR_REVIEW":
-                try:
-                    call("PATCH", f"/reviewSubmissions/{x['id']}", {"data": {"type": "reviewSubmissions", "id": x["id"],
-                                                                    "attributes": {"canceled": True}}}, soft=True)
-                    print(f"審査の下書き {x['id']}: 取り消しました（戻された審査で出しなおすため）")
-                except ApiError as e:
-                    print(f"::warning::審査の下書き {x['id']} を取り消せませんでした: {e}")
+                for it in call("GET", f"/reviewSubmissions/{x['id']}/items?limit=50").get("data", []):
+                    try:
+                        call("DELETE", f"/reviewSubmissionItems/{it['id']}", soft=True)
+                        print(f"審査の下書き {x['id']}: {it['id']} を抜きました（戻された審査で出しなおすため）")
+                    except ApiError as e:
+                        print(f"::warning::審査の下書き {x['id']} から {it['id']} を抜けませんでした: {e}")
         sub = back[0]["id"]
-        call("PATCH", f"/reviewSubmissions/{sub}", {"data": {"type": "reviewSubmissions", "id": sub,
-                                                           "attributes": {"submitted": True}}})
+        for k in range(4):   # ビルドを取りかえた直後は「Version is not ready to be submitted yet, please try again later」のことがある
+            try:
+                call("PATCH", f"/reviewSubmissions/{sub}", {"data": {"type": "reviewSubmissions", "id": sub,
+                                                                   "attributes": {"submitted": True}}}, soft=True)
+                break
+            except ApiError as e:
+                if k == 3 or "try again later" not in str(e):
+                    raise
+                print(f"まだ出しなおせない（{k + 1}回目）。30秒待ってもう一度")
+                time.sleep(30)
         print(f"::notice::戻された審査を出しなおしました（{sub}・版と Game Center の部品はそのまま）")
         output("submitted", "true")
         return True
