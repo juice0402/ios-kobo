@@ -448,7 +448,7 @@ def submit_review(app):
         for it in call("GET", f"/reviewSubmissions/{sub}/items?limit=50").get("data", []):
             st = (it.get("attributes") or {}).get("state")
             print(f"戻された審査の中: {it['id']}（{st}）")
-            if st in ("REJECTED", "READY_FOR_REVIEW", None):
+            if st == "REJECTED":   # 戻された物だけ（READY_FOR_REVIEW の部品は resolved をつけられない）
                 try:
                     call("PATCH", f"/reviewSubmissionItems/{it['id']}", {"data": {"type": "reviewSubmissionItems", "id": it["id"],
                                                                          "attributes": {"resolved": True}}}, soft=True)
