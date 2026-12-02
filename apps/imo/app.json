@@ -1,6 +1,6 @@
 {
   "bundleId": "com.asobi-talk.poitto-imo-kojo",
-  "version": "1.1",
+  "version": "1.2",
   "storeUrl": "https://apps.apple.com/jp/app/id6838553073",
   "name": {
     "ja": "ぽいっと！いも工場",
@@ -8,7 +8,7 @@
   },
   "game": {
     "repo": "juice0402/poitto-imo-kojo",
-    "ref": "ba9c5434861feaf334e2ea9379fcefb17a33ecc2",
+    "ref": "4ac06a3c9725e008cd68202f109601a018860caa",
     "file": "index.html"
   },
   "languages": [
