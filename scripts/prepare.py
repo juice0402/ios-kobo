@@ -390,8 +390,13 @@ def make_project(app, cfg, proj, build_number, gc=None):
         "GameLangGlobals": cfg.get("langGlobals", []),
         "GameSafeArea": cfg.get("safeArea", "respect"),
     }
+    # zoom "page"（ふつう）：iPad のように広い画面では、アプリが fitSize に合わせてページを拡大する（pageZoom）
     # zoom "game"：ゲームが自分で大きさを合わせる（APP_PLATFORM='ios' を見る）。アプリはページを拡大しない
-    if cfg.get("fitSize") and cfg.get("zoom", "page") != "game":
+    # zoom "none"：拡大しない（12/3〜 シップ・PATH・チェイス・いも工場。iPadOS 27.2 の iPad Air で pageZoom が
+    #   ページを作りなおさずに 1.3 倍に引きのばし、下のボタンが画面の外に出た＝12/2 シップ 1.1 の 2.1(a)）
+    if cfg.get("zoom", "page") not in ("page", "game", "none"):
+        sys.exit(f"app.json の zoom は page・game・none のどれか（いまは {cfg.get('zoom')!r}）")
+    if cfg.get("fitSize") and cfg.get("zoom", "page") == "page":
         info["GameFitSize"] = cfg["fitSize"]
     # ゲームから呼べる関数（shell/Sources/GameBridge.swift）：Game Center のリーダーボードと、共有の文に足すストアの URL。
     # GameCenter＝Game Center を使う（ランキングがなく実績だけのアプリも。APP_ACHIEVE・APP_ACHIEVEMENTS）

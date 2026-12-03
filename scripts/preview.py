@@ -231,7 +231,7 @@ async def record(app, cfg, lang, kind, frames, fast=False):
     dev = DEVICES[kind]
     px_w, px_h = dev["size"]
     css_w, css_h = dev["css"]
-    fit = cfg.get("fitSize") if cfg.get("zoom", "page") != "game" else None
+    fit = cfg.get("fitSize") if cfg.get("zoom", "page") == "page" else None
     zoom = app_zoom(css_w, css_h, fit)
     vw, vh = round(css_w / zoom), round(css_h / zoom)
     dsf = px_w / vw

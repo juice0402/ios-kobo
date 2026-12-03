@@ -56,7 +56,7 @@ async def render(app):
     if not game.exists():
         sys.exit("先に scripts/prepare.py を動かしてください")
     out = ROOT / "build" / app / "fastlane" / "screenshots"
-    fit = cfg.get("fitSize") if cfg.get("zoom", "page") != "game" else None  # "game" はゲームが自分で拡大する
+    fit = cfg.get("fitSize") if cfg.get("zoom", "page") == "page" else None  # "game" はゲームが自分で拡大・"none" は拡大しない
     globals_ = [g for g in cfg.get("langGlobals", []) if re.fullmatch(r"[A-Za-z_$][\w$]*", g)]
     httpd = None
     url = game.as_uri()
