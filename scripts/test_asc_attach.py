@@ -121,6 +121,14 @@ class AttachTest(unittest.TestCase):
         asc.ensure_review_detail("game")                 # もうあるときは作らない
         self.assertFalse(any(m == "POST" for m, _, _ in fake2.log))
 
+    def test_review_detail_waits_for_new_version(self):   # 公開中のアプリの新しい版（12/3 PATH 1.1.1）は deliver が版を作る
+        fake = FakeASC(states=[{"versionString": "1.0", "appStoreState": "READY_FOR_SALE"}])
+        asc.call = fake.call
+        asc.ensure_review_detail("game")                 # 止まらない・何も作らない
+        self.assertFalse(any(m == "POST" for m, _, _ in fake.log))
+        with self.assertRaises(SystemExit):              # 添付は今までどおり止める
+            asc.attach("game", str(self.media), wait=0)
+
     def test_stops_when_version_is_in_review(self):
         fake = FakeASC(states=[{"versionString": "1.1", "appStoreState": "WAITING_FOR_REVIEW"}])
         asc.call = fake.call
