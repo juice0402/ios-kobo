@@ -11,7 +11,7 @@
 - ストアの文は site-principles.md の「文章」の決まりを守る。説明とプロモーション用テキストだけは商品紹介の形（キャッチ1〜2行・■の特徴4〜5こ・「こんな人におすすめ」。本当のことだけ・ほかのゲームの名前なし・AI特有の絵文字なし。11/26 の例外）。ネタバレを書かない：全部でいくつのコース・ステージ・コレクションか、後半のステージやボスや仲間の名前は出さない。ボリュームは「60種類以上」のように切り下げた数で（しょーくん 11/26）。絵文字と ★ などの記号は App Store Connect が受けつけない（11/27・説明も実績の名前も）。長さと字は prepare.py・gamecenter.py が点検する
 - 絵はプロジェクトの claude/game-art-rule.md（A・C だけアプリに入れる）。ゲームごとに apps/<ゲーム>/ART.md に絵と音の出どころを書く
 - app.json の "origin": "scheme"＝ゲームを file:// ではなく kobo://localhost/ で開く（shell/Sources/GameSchemeHandler.swift・fetch で曲や声を読むゲーム。いまは okashi だけ）。localStorage のセーブの場所が変わるので、出したあとのアプリで切りかえない
-- app.json の zoom "game"＝ゲームが自分で拡大（アプリはページを拡大しない）。skin＝game.extra の skins/<名前> を同梱し、window.APP_SKIN で渡す（prepare.py の inject_skin）
+- app.json の zoom "game"＝ゲームが自分で拡大（アプリはページを拡大しない）。zoom "none"＝拡大しない（12/3〜 shoot・path・race・imo。iPadOS 27.2 の iPad Air で pageZoom がページを作りなおさずに引きのばし、下のボタンが画面の外に出て 2.1(a)。しょーくんの iPad mini 5 は拡大が 1 倍なので、この形は確かめられない）。新しいアプリも "none" か "game" で。skin＝game.extra の skins/<名前> を同梱し、window.APP_SKIN で渡す（prepare.py の inject_skin）
 - オンライン対戦のあるゲーム（sumo）は、ゲームの docs/kobo/online.json から pages.py が利用規約（terms.html）とプライバシーポリシーの文を作る（形は README の「オンライン対戦の利用規約…」）。App Store の前はページだけ：app.json なし・pages.json の web（ビルドの check に入らない）
 - App Store Connect の手作業（初回だけ）：アプリの作成・価格（無料）・App のプライバシー（データの収集なし）・年齢区分・審査の連絡先・TestFlight のテスター
 - プレビュー動画は scripts/preview.py（app.json の preview）。ページの時計を止めて1コマずつ撮る。台本は時刻で動くので、ゲームの動きが機種でずれるときは preview.devices で上書き。テロップはゲームの部品にかけない
