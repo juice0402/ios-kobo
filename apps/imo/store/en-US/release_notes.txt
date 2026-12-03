@@ -1,1 +1,5 @@
-Added Game Center leaderboards and achievements. We also updated the description on the App Store page.
+Based on feedback from players, the factory is now much livelier.
+When you build facilities, equipment lines the aisles, goods come out of the shipping dock, and customers drop by now and then. Tap a customer to get a bonus.
+There are more bad potatoes, a new Bad Potato Rush, and new kinds of bad potatoes.
+Your part-time workers now fill the floor to match their numbers.
+We also fixed various small issues.
