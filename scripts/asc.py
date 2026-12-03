@@ -608,8 +608,9 @@ def attach_files(folder):
                   if os.path.splitext(n)[1].lower() in ATTACH_TYPES and not n.startswith("."))
 
 
-def review_version(app):
-    """(アプリ, 直せる版) を返す。app.json の version と同じ版を先に、なければ直せる版のどれか"""
+def review_version(app, missing_ok=False):
+    """(アプリ, 直せる版) を返す。app.json の version と同じ版を先に、なければ直せる版のどれか。
+    missing_ok：直せる版がまだないときは止めずに (アプリ, None)（公開中のアプリの新しい版は deliver が作る）"""
     with open(f"apps/{app}/app.json", encoding="utf-8") as f:
         conf = json.load(f)
     bundle = conf["bundleId"]
@@ -623,6 +624,9 @@ def review_version(app):
         (editable[0] if editable else None)
     if not ver:
         states = "・".join(f"{v['attributes'].get('versionString')} {v['attributes'].get('appStoreState')}" for v in versions[:3])
+        if missing_ok:
+            print(f"直せる版がまだありません（いま：{states}）。{conf.get('version')} は deliver が作ります")
+            return apps[0], None
         sys.exit(f"::error::添付できる版がありません（審査中・公開中の版は直せない。いま：{states}）")
     return apps[0], ver
 
@@ -643,8 +647,11 @@ def review_detail(ver_id):
 
 
 def ensure_review_detail(app):
-    """版の「App Review に関する情報」がなければ作る（新しいアプリの1回目。deliver は無いと「No data」で止まる・11/30 紙一重）"""
-    _, ver = review_version(app)
+    """版の「App Review に関する情報」がなければ作る（新しいアプリの1回目。deliver は無いと「No data」で止まる・11/30 紙一重）。
+    公開中のアプリの新しい版（12/3 PATH・チェイス 1.1.1）は、まだ版がないので何もしない（deliver が版を作り、前の版の情報を引きつぐ）"""
+    _, ver = review_version(app, missing_ok=True)
+    if ver is None:
+        return
     print(f"App Review に関する情報: {review_detail(ver['id'])}（版 {ver['attributes'].get('versionString')}）")
 
 
