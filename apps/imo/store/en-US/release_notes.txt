@@ -1,3 +1,5 @@
 If you are signed in to Game Center, you can now open the leaderboard from the button at the top of the screen.
 You can also open your Game Center achievements from the Achievements window.
+Added more than 50 new quirky potatoes to the collection.
+Added seasonal decorations. The factory changes with the time of year, such as Christmas and New Year (you can turn them on or off in the menu).
 We also fixed various small issues.
