@@ -1,6 +1,6 @@
 {
   "bundleId": "com.asobi-talk.buttobi-chase",
-  "version": "1.1.1",
+  "version": "1.2",
   "storeUrl": "https://apps.apple.com/jp/app/id6838573216",
   "name": {
     "ja": "ぶっとびチェイス",
@@ -8,7 +8,7 @@
   },
   "game": {
     "repo": "juice0402/buttobi-chase",
-    "ref": "6b11d5cf4a80283dcb329a2486f1873ed1214f79",
+    "ref": "554bee25759dec5ffe96f2e08587852e23eba3eb",
     "file": "index.html"
   },
   "languages": [

@@ -1,6 +1,6 @@
 {
   "bundleId": "com.asobi-talk.zenbunose-ship",
-  "version": "1.1",
+  "version": "1.2",
   "storeUrl": "https://apps.apple.com/jp/app/id6838732701",
   "name": {
     "ja": "ぜんぶのせシップ",
@@ -8,7 +8,7 @@
   },
   "game": {
     "repo": "juice0402/shoot-game",
-    "ref": "863431242f264a3fe86106c7c985fff9d69a6f8a",
+    "ref": "f0efad2e6f3d3669e2a1399c63b42ded193898eb",
     "file": "index.html"
   },
   "languages": [

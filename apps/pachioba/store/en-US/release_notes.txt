@@ -1,1 +1,2 @@
-Added Game Center leaderboards and achievements. We also updated the description on the App Store page.
+If you are signed in to Game Center, you can now open the leaderboard and achievements from the buttons on the table select screen.
+We also fixed various small issues.
