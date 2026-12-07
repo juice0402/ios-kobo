@@ -1,6 +1,6 @@
 {
   "bundleId": "com.asobi-talk.pachioba",
-  "version": "1.2",
+  "version": "1.3",
   "storeUrl": "https://apps.apple.com/jp/app/id6832710968",
   "name": {
     "ja": "パチおば",
@@ -8,7 +8,7 @@
   },
   "game": {
     "repo": "juice0402/kugidama-defense",
-    "ref": "71bc3695fa92355b25e03211a1d2e7079efb83c2",
+    "ref": "459eccad7474e276bd806f47d2634eed654063b1",
     "file": "index.html"
   },
   "languages": [
