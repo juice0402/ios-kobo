@@ -1,0 +1,84 @@
+{
+  "bundleId": "com.asobi-talk.mukai-no-seki",
+  "version": "1.0",
+  "name": {
+    "ja": "むかいの席",
+    "en": "Across the Desk"
+  },
+  "game": {
+    "repo": "juice0402/otomo-game",
+    "ref": "f22cae30aac663466d1659d4b3d29145e5b0fd46",
+    "file": "index.html",
+    "extra": [
+      "assets"
+    ]
+  },
+  "origin": "scheme",
+  "languages": [
+    "ja"
+  ],
+  "langGlobals": [],
+  "devices": [
+    "iphone",
+    "ipad"
+  ],
+  "iphoneOrientation": "all",
+  "safeArea": "ignore",
+  "zoom": "none",
+  "audio": "playback",
+  "backgroundAudio": true,
+  "notifications": true,
+  "keepAwake": true,
+  "background": "#2B221D",
+  "category": "public.app-category.productivity",
+  "store": {
+    "primaryCategory": "PRODUCTIVITY",
+    "secondaryCategory": "LIFESTYLE",
+    "copyright": "2026 Hanpen (asobi-talk.com)",
+    "thirdPartyContent": true
+  },
+  "privacy": {
+    "stored": {
+      "ja": "せってい、タスク、いっしょに過ごした日の記録（集中やタスクの数）、生活の時刻、キャラとの関係",
+      "en": "your settings, tasks, a record of the days you spent together (focus sessions and tasks), your daily schedule and your relationship with each character"
+    }
+  },
+  "screenshots": {
+    "orientation": "landscape",
+    "languages": [
+      "ja"
+    ],
+    "scenes": [
+      {
+        "name": "1-desk",
+        "wait": 8,
+        "js": "location.hash='shot=desk'"
+      },
+      {
+        "name": "2-focus",
+        "wait": 8,
+        "js": "location.hash='shot=focus'"
+      },
+      {
+        "name": "3-timer",
+        "wait": 8,
+        "js": "location.hash='shot=timer'"
+      },
+      {
+        "name": "4-today",
+        "wait": 8,
+        "js": "location.hash='shot=today'"
+      },
+      {
+        "name": "5-snow",
+        "wait": 8,
+        "js": "location.hash='shot=snow'"
+      },
+      {
+        "name": "6-night",
+        "wait": 8,
+        "js": "location.hash='shot=night'"
+      }
+    ]
+  }
+}

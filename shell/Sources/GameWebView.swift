@@ -152,8 +152,10 @@ final class GameHostView: UIView {
         for name in GameSettings.langGlobals where name.range(of: "^[A-Za-z_$][A-Za-z0-9_$]*$", options: .regularExpression) != nil {
             start += "window.\(name)=window.APP_LANGS;"
         }
-        // 消音スイッチに従う（iOS 16.4 から）
-        start += "try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}"
+        // 消音スイッチに従う（iOS 16.4 から）。"audio": "playback" のアプリは、ページの音も消音スイッチで止めない
+        // （Web Audio だけのページは WebKit が ambient にするため、ページの側でも playback と伝える。GameApp.init と組）
+        let webAudio = GameSettings.audio == "playback" ? "playback" : "ambient"
+        start += "try{if(navigator.audioSession)navigator.audioSession.type='\(webAudio)'}catch(e){}"
         // ゲームから呼べる関数（振動・Game Center・共有。GameBridge.swift）
         ucc.add(bridge, name: "app")
         start += GameBridge.startScript

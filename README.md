@@ -108,6 +108,8 @@ Actions の「App Store の数字」が毎日 10:17（日本時間）に、App S
 | `APP_ACHIEVEMENTS()` | 実績の画面を開く |
 | `APP_SCORE(n)` | 最高記録を送る（整数。ログイン前はいちばん大きい値を1つためて、ログインのあとに送る）。ランキングがあるアプリだけ |
 | `APP_RANKING()` | ランキング（全員・全期間）を開く。ランキングがあるアプリだけ |
+| `APP_NOTIFY_SET(list)` | 先の通知の予約を全部入れかえる（空なら全部消す）。`list`＝`[{id, at（ミリ秒・壁の時計）, title, body}]`・60こまで。はじめて空でない list で iOS の許可を聞く。アプリが前にいるあいだは出さず、前に出たら届いた通知を片づける。app.json の `"notifications": true` のアプリだけ（むかいの席） |
+| `APP_KEEP_AWAKE(on)` | `true` で画面を自動で暗くしない・`false` でもとに戻す（isIdleTimerDisabled）。app.json の `"keepAwake": true` のアプリだけ |
 
 Game Center の関数は、Game Center を使うアプリ（下の gamecenter.json があるか、app.json に `"gameCenter": {"leaderboard": "<ID>"}`）だけ。
 
@@ -180,6 +182,9 @@ iPhone 886×1920・iPad 1200×1600、15〜30秒、30fps、H.264、無音のス�
    - pages.json の `browserVersion: false`＝ブラウザ版がまだ工房にない（サポートのページは「ほかのゲームは工房で」の文になる）
    - スクショの場面をボタンの click で作りにくいゲームは、ゲームの側に「自動のためし（navigator.webdriver）のときだけ動く」場面を用意して、台本で呼んでもよい（パチおばの `location.hash='shot=play:7'`。人がさわるアプリでは動かない）
    - `"origin": "scheme"` のアプリ（fetch で wasm や曲を読む）は、shots.py が手元の小さなサーバー（127.0.0.1）からゲームを開く（file:// では読めないため）。場面の `"settle": true`＝ページの時計（performance.now）が止まるまで待ってから撮る（作りものの時計で決まった秒に止めるゲーム・紙一重。上限 `settleMax` 秒・ふだん 180）
+   - ゲームでないアプリ（むかいの席）：`store.primaryCategory` に `PRODUCTIVITY` など、2つ目のカテゴリは `store.secondaryCategory`（`subcategories` は GAMES のときだけ）。`category` は Info.plist の `public.app-category.<…>`
+   - 音：`"audio": "playback"`＝消音スイッチでも鳴る（アプリの音の扱いもページの navigator.audioSession も playback に）。`"backgroundAudio": true`＝裏でも鳴らせる（UIBackgroundModes audio・audio が playback のときだけ）。審査で「裏で鳴らさないのに audio」と戻されないよう、審査のメモに鳴らし方を書く。ふつうのゲームは書かない（ambient＝消音スイッチに従う）
+   - 横向きのスクショ：`screenshots.orientation: "landscape"`（2868×1320・2752×2064）
 2. `python3 scripts/pages.py` で docs/ を作りなおしてコミット
 3. Actions で check → スクショを見て OK なら testflight
 

@@ -8,8 +8,12 @@ import AVFoundation
 @main
 struct GameApp: App {
     init() {
-        // 消音スイッチに従い、ほかのアプリの音楽を止めない（ゲームの音のふつうの扱い）
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
+        // ふつう：消音スイッチに従い、ほかのアプリの音楽を止めない（ゲームの音のふつうの扱い）
+        // app.json の "audio": "playback"（むかいの席）：消音スイッチでも鳴らす。"backgroundAudio" と組で、裏でも鳴らせる
+        let category: AVAudioSession.Category = GameSettings.audio == "playback" ? .playback : .ambient
+        try? AVAudioSession.sharedInstance().setCategory(category, options: [.mixWithOthers])
+        // 通知を使うアプリだけ（app.json の "notifications"・GameNotifier.swift）
+        GameNotifier.shared.start()
     }
 
     var body: some Scene {
@@ -52,6 +56,15 @@ enum GameSettings {
 
     /// Game Center を使うか（ゲームの gamecenter.json か app.json の gameCenter があるアプリ。実績だけのアプリも）
     static var gameCenter: Bool { (info["GameCenter"] as? Bool) == true || leaderboardID != nil }
+
+    /// 音の扱い（app.json の "audio"）："ambient"（ふつう・消音スイッチに従う）か "playback"（消音スイッチでも鳴る）
+    static var audio: String { info["GameAudio"] as? String ?? "ambient" }
+
+    /// 通知を使うか（app.json の "notifications"。window.APP_NOTIFY_SET）
+    static var notifications: Bool { (info["GameNotify"] as? Bool) == true }
+
+    /// 画面を消さないしくみを使うか（app.json の "keepAwake"。window.APP_KEEP_AWAKE）
+    static var keepAwake: Bool { (info["GameKeepAwake"] as? Bool) == true }
 
     /// 共有の文のあとに足すストアの URL（app.json の storeUrl。公開のあとに入れる）
     static var storeURL: String? { nonEmpty(info["GameStoreURL"]) }
