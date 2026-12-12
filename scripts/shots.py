@@ -8,6 +8,7 @@
 同じ画面の大きさ・倍率で開いて撮る。アプリは状態バーを隠して全画面にゲームを出すだけなので、見た目は同じ。
 （シミュレーターは Actions の Mac では GPU がなく、キャンバスのゲームが重すぎて止まるため使わない）
 撮る場面は app.json の screenshots。出力は build/<app>/fastlane/screenshots/<言語>/<場面>-<機種>.png
+screenshots.orientation が "landscape" のアプリ（むかいの席）は横向きで撮る（2868×1320・2752×2064。ふつうは縦）
 """
 import asyncio
 import json
@@ -58,6 +59,9 @@ async def render(app):
     out = ROOT / "build" / app / "fastlane" / "screenshots"
     fit = cfg.get("fitSize") if cfg.get("zoom", "page") == "page" else None  # "game" はゲームが自分で拡大・"none" は拡大しない
     globals_ = [g for g in cfg.get("langGlobals", []) if re.fullmatch(r"[A-Za-z_$][\w$]*", g)]
+    orient = plan.get("orientation", "portrait")
+    if orient not in ("portrait", "landscape"):
+        sys.exit(f"screenshots.orientation は portrait か landscape（いまは {orient!r}）")
     httpd = None
     url = game.as_uri()
     if cfg.get("origin") == "scheme":
@@ -68,6 +72,8 @@ async def render(app):
         browser = await p.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None, args=["--autoplay-policy=no-user-gesture-required"])
         for kind, dev in DEVICES.items():
             px_w, px_h = dev["size"]
+            if orient == "landscape":
+                px_w, px_h = px_h, px_w
             css_w, css_h = px_w / dev["scale"], px_h / dev["scale"]
             zoom = app_zoom(css_w, css_h, fit)
             # 画像がぴったりその大きさになるよう、縦横の比をそろえた整数の画面幅にする

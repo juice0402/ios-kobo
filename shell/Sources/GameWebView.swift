@@ -116,6 +116,14 @@ final class GameHostView: UIView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    // 窓の最小の幅（app.json の "minWindowWidth"・iPad で窓を細くしたとき。12/12 むかいの席だけ）。iPhone では何もしない
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        let w = GameSettings.minWindowWidth
+        guard w > 0, let limits = window?.windowScene?.sizeRestrictions, limits.minimumSize.width < w else { return }
+        limits.minimumSize = CGSize(width: w, height: limits.minimumSize.height)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         webView.frame = bounds
@@ -152,8 +160,10 @@ final class GameHostView: UIView {
         for name in GameSettings.langGlobals where name.range(of: "^[A-Za-z_$][A-Za-z0-9_$]*$", options: .regularExpression) != nil {
             start += "window.\(name)=window.APP_LANGS;"
         }
-        // 消音スイッチに従う（iOS 16.4 から）
-        start += "try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}"
+        // 消音スイッチに従う（iOS 16.4 から）。"audio": "playback" のアプリは、ページの音も消音スイッチで止めない
+        // （Web Audio だけのページは WebKit が ambient にするため、ページの側でも playback と伝える。GameApp.init と組）
+        let webAudio = GameSettings.audio == "playback" ? "playback" : "ambient"
+        start += "try{if(navigator.audioSession)navigator.audioSession.type='\(webAudio)'}catch(e){}"
         // ゲームから呼べる関数（振動・Game Center・共有。GameBridge.swift）
         ucc.add(bridge, name: "app")
         start += GameBridge.startScript

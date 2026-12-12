@@ -1,0 +1,25 @@
+{
+  "privacyDate": "2026-12-11",
+  "about": {
+    "ja": "机のむかいにいるキャラと、作業や勉強の時間をいっしょに過ごす集中タイマーのアプリです。ポモドーロタイマー・今日のこと・環境音とBGMがあります。iPhone と iPad で使えます。",
+    "en": "A focus timer app where you spend your work or study time with a character sitting across the desk. It has a Pomodoro timer, a to-do list for today, ambient sounds and music. Works on iPhone and iPad. The app is in Japanese."
+  },
+  "workshopUrl": "https://asobi-talk.com/kobo/",
+  "browserVersion": false,
+  "faq": {
+    "ja": [
+      ["音が出ません", "はじめは音なしです。部屋をさわると出る板の上の「音」で入れてください。音量は設定の「話す・音」で変えられます。"],
+      ["通知が来ません", "はじめて通知を使うときに出る確認で「許可」を選んでください。あとからは、端末の設定の「通知」でこのアプリを選ぶと変えられます。アプリを開いているあいだは、通知のかわりにアプリの中でお知らせします。"],
+      ["ほかのアプリを使っているあいだは音を止めたいです", "設定の「ほかのアプリ中も BGM」を切ってください。環境音は、ほかのアプリを使っているあいだは止まります。"],
+      ["データはどこに残りますか", "この端末の中だけです。アプリを削除すると消えます。"],
+      ["ネットにつないでいないと使えませんか", "つながなくても使えます。アプリの中にすべて入っています。"]
+    ],
+    "en": [
+      ["There is no sound", "The app starts with the sound off. Touch the room to open the panel, then turn on Sound at the top. You can change the volume in the settings."],
+      ["I don't get notifications", "Choose Allow when the app first asks about notifications. You can change this later in your device settings under Notifications. While the app is open, it lets you know inside the app instead."],
+      ["I want the sound to stop while I use other apps", "Turn off the setting for music while using other apps. Ambient sounds always stop while you use other apps."],
+      ["Where is my data saved?", "Only on your device. Deleting the app also deletes it."],
+      ["Do I need an internet connection?", "No. Everything is inside the app."]
+    ]
+  }
+}
