@@ -10,8 +10,8 @@ Repeat focus and break sessions with the Pomodoro timer, and keep a list for tod
 ■ Morning to night, seasons and weather
 The light in the room changes from morning to night, the seasons go by, and some days bring rain or snow. Desk clock mode slows the motion down, so you can leave it on for hours.
 
-■ Rain sounds and piano music
-Ambient sounds like rain and birdsong, plus gentle piano music. It plays even in Silent mode, and the music can keep playing while you use other apps.
+■ Rain sounds and music for each time of day
+Ambient sounds like rain and birdsong, plus gentle music that changes for morning, afternoon and night, with its own track for focus sessions. It plays even in Silent mode, and the music can keep playing while you use other apps.
 
 ■ A bond that grows slowly
 Time spent together and finished sessions and to-dos slowly deepen your bond. The character remembers the days you worked hard.
