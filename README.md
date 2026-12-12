@@ -185,6 +185,7 @@ iPhone 886×1920・iPad 1200×1600、15〜30秒、30fps、H.264、無音のス�
    - ゲームでないアプリ（むかいの席）：`store.primaryCategory` に `PRODUCTIVITY` など、2つ目のカテゴリは `store.secondaryCategory`（`subcategories` は GAMES のときだけ）。`category` は Info.plist の `public.app-category.<…>`
    - 音：`"audio": "playback"`＝消音スイッチでも鳴る（アプリの音の扱いもページの navigator.audioSession も playback に）。`"backgroundAudio": true`＝裏でも鳴らせる（UIBackgroundModes audio・audio が playback のときだけ）。審査で「裏で鳴らさないのに audio」と戻されないよう、審査のメモに鳴らし方を書く。ふつうのゲームは書かない（ambient＝消音スイッチに従う）
    - 横向きのスクショ：`screenshots.orientation: "landscape"`（2868×1320・2752×2064）
+   - iPad の窓の最小の幅：`"minWindowWidth": 480`（ポイント・iPad で窓を細くしたとき。iPhone は関係なし）
 2. `python3 scripts/pages.py` で docs/ を作りなおしてコミット
 3. Actions で check → スクショを見て OK なら testflight
 

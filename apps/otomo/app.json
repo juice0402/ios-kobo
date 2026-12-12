@@ -22,7 +22,8 @@
     "iphone",
     "ipad"
   ],
-  "iphoneOrientation": "all",
+  "iphoneOrientation": "landscape",
+  "minWindowWidth": 480,
   "safeArea": "ignore",
   "zoom": "none",
   "audio": "playback",

@@ -116,6 +116,14 @@ final class GameHostView: UIView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    // 窓の最小の幅（app.json の "minWindowWidth"・iPad で窓を細くしたとき。12/12 むかいの席だけ）。iPhone では何もしない
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        let w = GameSettings.minWindowWidth
+        guard w > 0, let limits = window?.windowScene?.sizeRestrictions, limits.minimumSize.width < w else { return }
+        limits.minimumSize = CGSize(width: w, height: limits.minimumSize.height)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         webView.frame = bounds

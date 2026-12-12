@@ -66,6 +66,9 @@ enum GameSettings {
     /// 画面を消さないしくみを使うか（app.json の "keepAwake"。window.APP_KEEP_AWAKE）
     static var keepAwake: Bool { (info["GameKeepAwake"] as? Bool) == true }
 
+    /// iPad の窓の最小の幅（app.json の "minWindowWidth"。0＝決めない）
+    static var minWindowWidth: CGFloat { CGFloat((info["GameMinWindowWidth"] as? NSNumber)?.doubleValue ?? 0) }
+
     /// 共有の文のあとに足すストアの URL（app.json の storeUrl。公開のあとに入れる）
     static var storeURL: String? { nonEmpty(info["GameStoreURL"]) }
 

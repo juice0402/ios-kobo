@@ -429,6 +429,12 @@ def make_project(app, cfg, proj, build_number, gc=None):
             fail(f"app.json の {key} は true か false")
         if cfg.get(key):
             info[plist_key] = True
+    # minWindowWidth：iPad で窓を細くしたときの最小の幅（ポイント。12/12 むかいの席）
+    if "minWindowWidth" in cfg:
+        mw = cfg["minWindowWidth"]
+        if isinstance(mw, bool) or not isinstance(mw, (int, float)) or not 320 <= mw <= 1000:
+            fail(f"app.json の minWindowWidth は 320〜1000 の数（いまは {mw!r}）")
+        info["GameMinWindowWidth"] = mw
 
     spec = {
         "name": "App",
