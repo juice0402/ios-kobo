@@ -111,7 +111,44 @@ final class GameHostView: UIView {
         #if DEBUG
         if #available(iOS 16.4, *) { webView.isInspectable = true }
         #endif
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         addSubview(webView)
+        // ホーム画面からもどったときに、ページの大きさを画面に合わせなおす（12/13 むかいの席・下の cameBack）
+        NotificationCenter.default.addObserver(self, selector: #selector(cameBack),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    // 裏にいるあいだに iPadOS がアプリの画面を別の大きさで組みなおすことがあり（アプリの切りかえの絵のため）、
+    // もどったあともページの中の大きさ（innerWidth・100vw）だけが細いまま残ることがある
+    // （12/13 iPad mini の縦で、むかいの席が左はしの約 438pt にだけ出た）。
+    // もどったら組みなおし、ページの大きさが画面とずれていれば、WKWebView の大きさをいったん 1pt 変えてから戻して
+    // WebKit に伝えなおし、resize を送る。ずれていなければ何もしない（ほかのアプリも同じ）
+    @objc private func cameBack() {
+        guard loaded else { return }
+        setNeedsLayout()
+        layoutIfNeeded()
+        for delay in [0.2, 0.8, 2.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.syncPageSize() }
+        }
+    }
+
+    private func syncPageSize() {
+        guard window != nil, bounds.width > 0, bounds.height > 0 else { return }
+        if webView.frame != bounds { webView.frame = bounds }
+        let z = max(webView.pageZoom, 0.1)
+        let want = CGSize(width: bounds.width / z, height: bounds.height / z)
+        webView.evaluateJavaScript("[window.innerWidth, window.innerHeight]") { [weak self] result, _ in
+            guard let self, let s = result as? [NSNumber], s.count == 2 else { return }
+            guard abs(s[0].doubleValue - want.width) > 2 || abs(s[1].doubleValue - want.height) > 2 else { return }
+            var nudged = self.bounds
+            nudged.size.width -= 1
+            self.webView.frame = nudged
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                guard let self else { return }
+                self.webView.frame = self.bounds
+                self.webView.evaluateJavaScript("window.dispatchEvent(new Event('resize'));")
+            }
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
