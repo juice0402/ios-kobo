@@ -9,7 +9,12 @@
 //   ランキングがあるアプリ（GameLeaderboardID）だけ：
 //   window.APP_SCORE(n)      … 最高記録を送る（整数。ログイン前は最高値を1つためて、ログインのあとに送る）
 //   window.APP_RANKING()     … ランキングの画面を開く
-// JS → webkit.messageHandlers.app.postMessage({type, ...}) → このクラス。
+//   通知を使うアプリ（Info.plist の GameNotify・app.json の "notifications"）だけ：
+//   window.APP_NOTIFY_SET(list) … 先の通知の予約を全部入れかえる（空なら全部消す）。list＝[{id, at（ミリ秒）, title, body}]・60こまで。
+//                                 はじめて空でない list で許可を聞く。アプリが前にいるあいだは出さない（GameNotifier.swift）
+//   画面を消さないアプリ（GameKeepAwake・app.json の "keepAwake"）だけ：
+//   window.APP_KEEP_AWAKE(on)   … true で画面を自動で暗くしない・false でもとに戻す
+// JS →webkit.messageHandlers.app.postMessage({type, ...}) → このクラス。
 
 import UIKit
 import WebKit
@@ -57,6 +62,16 @@ final class GameBridge: NSObject, WKScriptMessageHandler, GKGameCenterController
             js += "window.APP_SCORE=function(n){n=Math.floor(Number(n));if(!isFinite(n)||n<0)return;post({type:'score',value:n})};"
                 + "window.APP_RANKING=function(){if(window.APP_GAMECENTER===true)post({type:'ranking'})};"
         }
+        if GameSettings.notifications {
+            js += "window.APP_NOTIFY_SET=function(list){var out=[];if(Array.isArray(list)){for(var i=0;i<list.length&&out.length<60;i++){"
+                + "var n=list[i]||{},at=Number(n.at);if(!isFinite(at))continue;"
+                + "out.push({id:String(n.id==null?i:n.id).slice(0,100),at:at,"
+                + "title:String(n.title==null?'':n.title).slice(0,200),body:String(n.body==null?'':n.body).slice(0,1000)})}}"
+                + "post({type:'notify',list:out})};"
+        }
+        if GameSettings.keepAwake {
+            js += "window.APP_KEEP_AWAKE=function(on){post({type:'awake',on:!!on})};"
+        }
         return js + "})();"
     }
 
@@ -70,6 +85,10 @@ final class GameBridge: NSObject, WKScriptMessageHandler, GKGameCenterController
         case "achieve": achieve(body["id"] as? String ?? "", (body["percent"] as? NSNumber)?.doubleValue ?? 100)
         case "achievements": showAchievements()
         case "review": review()
+        case "notify": GameNotifier.shared.set(body["list"] as? [[String: Any]] ?? [])
+        case "awake":
+            // 画面を消さない（裏に行けば iOS が自分で戻す。ゲームは裏に行くときに false を送る）
+            if GameSettings.keepAwake { UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) == true }
         default: break
         }
     }

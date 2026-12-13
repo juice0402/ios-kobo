@@ -410,6 +410,31 @@ def make_project(app, cfg, proj, build_number, gc=None):
         info["GameOrigin"] = "scheme"
     elif cfg.get("origin", "file") != "file":
         fail(f"app.json の origin は \"file\" か \"scheme\"（いまは {cfg.get('origin')!r}）")
+    # 12/11 むかいの席から（項目がないアプリは今までどおり。Info.plist も変わらない）
+    # audio "playback"：消音スイッチでも鳴る（ふつうは "ambient"＝消音スイッチに従う）。backgroundAudio：裏でも鳴らせる
+    # （UIBackgroundModes audio。審査で「裏で鳴らさないのに audio」と戻されないよう、審査のメモに鳴らし方を書く）
+    audio = cfg.get("audio", "ambient")
+    if audio not in ("ambient", "playback"):
+        fail(f"app.json の audio は \"ambient\" か \"playback\"（いまは {audio!r}）")
+    if audio != "ambient":
+        info["GameAudio"] = audio
+    if cfg.get("backgroundAudio"):
+        if audio != "playback":
+            fail("app.json の backgroundAudio は audio が \"playback\" のときだけ（ambient は裏で鳴らない）")
+        info["UIBackgroundModes"] = ["audio"]
+        notes.append("裏でも音を鳴らす（UIBackgroundModes audio）：審査のメモに鳴らし方を書く")
+    # notifications：window.APP_NOTIFY_SET（先の通知の予約）／keepAwake：window.APP_KEEP_AWAKE（画面を消さない）
+    for key, plist_key in (("notifications", "GameNotify"), ("keepAwake", "GameKeepAwake")):
+        if key in cfg and not isinstance(cfg[key], bool):
+            fail(f"app.json の {key} は true か false")
+        if cfg.get(key):
+            info[plist_key] = True
+    # minWindowWidth：iPad で窓を細くしたときの最小の幅（ポイント。12/12 むかいの席）
+    if "minWindowWidth" in cfg:
+        mw = cfg["minWindowWidth"]
+        if isinstance(mw, bool) or not isinstance(mw, (int, float)) or not 320 <= mw <= 1000:
+            fail(f"app.json の minWindowWidth は 320〜1000 の数（いまは {mw!r}）")
+        info["GameMinWindowWidth"] = mw
 
     spec = {
         "name": "App",
@@ -471,8 +496,24 @@ def make_metadata(app, cfg, out):
             (dest / "marketing_url.txt").write_text(pages["workshopUrl"] + "\n", encoding="utf-8")
     s = cfg.get("store", {})
     (meta / "copyright.txt").write_text(s.get("copyright", "") + "\n", encoding="utf-8")
-    (meta / "primary_category.txt").write_text(s.get("primaryCategory", "GAMES") + "\n", encoding="utf-8")
+    # App Store のカテゴリ（ゲームでないアプリも。12/11 むかいの席は仕事効率化＋ライフスタイル）
+    cats = {"BOOKS", "BUSINESS", "DEVELOPER_TOOLS", "EDUCATION", "ENTERTAINMENT", "FINANCE", "FOOD_AND_DRINK", "GAMES",
+            "GRAPHICS_AND_DESIGN", "HEALTH_AND_FITNESS", "LIFESTYLE", "MAGAZINES_AND_NEWSPAPERS", "MEDICAL", "MUSIC",
+            "NAVIGATION", "NEWS", "PHOTO_AND_VIDEO", "PRODUCTIVITY", "REFERENCE", "SHOPPING", "SOCIAL_NETWORKING",
+            "SPORTS", "TRAVEL", "UTILITIES", "WEATHER"}
+    primary = s.get("primaryCategory", "GAMES")
+    second = s.get("secondaryCategory", "")
+    for label, c in (("primaryCategory", primary), ("secondaryCategory", second)):
+        if c and c not in cats:
+            fail(f"store.{label} に App Store にないカテゴリ: {c}（使えるのは {', '.join(sorted(cats))}）")
+    if second and second == primary:
+        fail("store.secondaryCategory が primaryCategory と同じです")
+    (meta / "primary_category.txt").write_text(primary + "\n", encoding="utf-8")
+    if second:
+        (meta / "secondary_category.txt").write_text(second + "\n", encoding="utf-8")
     subs = s.get("subcategories", [])
+    if subs and primary != "GAMES":
+        fail("store.subcategories（GAMES_〜）は primaryCategory が GAMES のときだけ")
     # App Store Connect のゲームのサブカテゴリ（GAMES_ARCADE などはない。11/25 ぜんぶのせシップの store が止まった）
     games_subs = {"GAMES_ACTION", "GAMES_ADVENTURE", "GAMES_BOARD", "GAMES_CARD", "GAMES_CASINO", "GAMES_CASUAL",
                   "GAMES_FAMILY", "GAMES_MUSIC", "GAMES_PUZZLE", "GAMES_RACING", "GAMES_ROLE_PLAYING",
