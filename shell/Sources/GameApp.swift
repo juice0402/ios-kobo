@@ -66,6 +66,9 @@ enum GameSettings {
     /// 画面を消さないしくみを使うか（app.json の "keepAwake"。window.APP_KEEP_AWAKE）
     static var keepAwake: Bool { (info["GameKeepAwake"] as? Bool) == true }
 
+    /// 画像つきの共有を使うか（app.json の "shareImage"。window.APP_SHARE_IMAGE・12/15 星屑テラリウム）
+    static var shareImage: Bool { (info["GameShareImage"] as? Bool) == true }
+
     /// iPad の窓の最小の幅（app.json の "minWindowWidth"。0＝決めない）
     static var minWindowWidth: CGFloat { CGFloat((info["GameMinWindowWidth"] as? NSNumber)?.doubleValue ?? 0) }
 

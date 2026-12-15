@@ -1,0 +1,24 @@
+{
+  "privacyDate": "2026-12-15",
+  "about": {
+    "ja": "星屑から星をつくり、コロニーの窓ごしに命と文明が育っていくのを見守る放置ゲームです。気に入った星は写して送れます。iPhone と iPad で遊べます。",
+    "en": "An idle game where you make a planet from stardust and watch life and civilization grow through the window of your colony. You can take a picture of your favorite planet and send it. Works on iPhone and iPad. The game is in Japanese."
+  },
+  "workshopUrl": "https://asobi-talk.com/kobo/hoshikuzu",
+  "faq": {
+    "ja": [
+      ["音が出ません", "iPhone の消音モード（サイレント）のときは鳴りません。上の壁の左にあるスピーカーをさわると、音楽と効果音の大きさを変えられます。"],
+      ["写した絵を保存したい・送りたい", "右上の「写す」で記念写真を作り、写真の下の「送る」から写真に保存したり、ほかのアプリで送ったりできます。はじめて写真に保存するときは、保存してよいかの確認が出ます。"],
+      ["アプリを閉じているあいだはどうなりますか", "星は同じ決まりで進んでいます。もどってくると、窓がくもってから晴れて、いまの星が見えます。"],
+      ["データはどこに残りますか", "この端末の中だけです。アプリを削除すると消えます。"],
+      ["ネットにつないでいないと遊べませんか", "つながなくても遊べます。アプリの中にすべて入っています。"]
+    ],
+    "en": [
+      ["There is no sound", "The game is silent when your iPhone is in Silent mode. Touch the speaker on the left of the top wall to change the volume of the music and the sound effects."],
+      ["I want to save or send a picture of my planet", "Use the camera button at the top right to take a keepsake photo, then use the send button under the photo to save it to Photos or send it with another app. The first time you save a photo, your device asks for permission."],
+      ["What happens while the app is closed?", "Your planet keeps going by the same rules. When you come back, the window clouds over and then clears to show your planet as it is now."],
+      ["Where is my data saved?", "Only on your device. Deleting the app also deletes it."],
+      ["Do I need an internet connection?", "No. Everything is inside the app."]
+    ]
+  }
+}

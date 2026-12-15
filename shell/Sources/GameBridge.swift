@@ -14,6 +14,9 @@
 //                                 はじめて空でない list で許可を聞く。アプリが前にいるあいだは出さない（GameNotifier.swift）
 //   画面を消さないアプリ（GameKeepAwake・app.json の "keepAwake"）だけ：
 //   window.APP_KEEP_AWAKE(on)   … true で画面を自動で暗くしない・false でもとに戻す
+//   画像つきの共有を使うアプリ（GameShareImage・app.json の "shareImage"）だけ：
+//   window.APP_SHARE_IMAGE(dataURL, text) … PNG か JPEG の data URL の絵と文で共有メニュー（「画像を保存」もできる。
+//                                 文のあとに GameStoreURL があれば改行して足す）。絵が読めないときは何もしない
 // JS →webkit.messageHandlers.app.postMessage({type, ...}) → このクラス。
 
 import UIKit
@@ -72,6 +75,12 @@ final class GameBridge: NSObject, WKScriptMessageHandler, GKGameCenterController
         if GameSettings.keepAwake {
             js += "window.APP_KEEP_AWAKE=function(on){post({type:'awake',on:!!on})};"
         }
+        if GameSettings.shareImage {
+            // 絵は data URL のまま渡す（大きすぎる物＝40MB をこえる文字は送らない）
+            js += "window.APP_SHARE_IMAGE=function(u,s){u=u==null?'':String(u);"
+                + "if(!/^data:image\\/(png|jpeg);base64,/.test(u)||u.length>40000000)return;"
+                + "post({type:'shareImage',url:u,text:s==null?'':String(s)})};"
+        }
         return js + "})();"
     }
 
@@ -80,6 +89,7 @@ final class GameBridge: NSObject, WKScriptMessageHandler, GKGameCenterController
         switch type {
         case "haptic": haptic(body["kind"] as? String ?? "")
         case "share": share(body["text"] as? String ?? "")
+        case "shareImage": shareImage(body["url"] as? String ?? "", body["text"] as? String ?? "")
         case "score": submit((body["value"] as? NSNumber)?.int64Value)
         case "ranking": showRanking()
         case "achieve": achieve(body["id"] as? String ?? "", (body["percent"] as? NSNumber)?.doubleValue ?? 100)
@@ -143,10 +153,32 @@ final class GameBridge: NSObject, WKScriptMessageHandler, GKGameCenterController
 
     private func share(_ text: String) {
         guard let view = webView, let top = topController(), !(top is UIActivityViewController) else { return }
+        let t = shareText(text)
+        guard !t.isEmpty else { return }
+        present(UIActivityViewController(activityItems: [t], applicationActivities: nil), from: view, on: top)
+    }
+
+    /// 画像つきの共有（app.json の "shareImage" のアプリだけ）。「画像を保存」には Info.plist の
+    /// NSPhotoLibraryAddUsageDescription が要る（prepare.py が shareImage のときに入れる）
+    private func shareImage(_ dataURL: String, _ text: String) {
+        guard GameSettings.shareImage, let view = webView, let top = topController(), !(top is UIActivityViewController),
+              let comma = dataURL.firstIndex(of: ","), dataURL[..<comma].hasSuffix(";base64"),
+              let data = Data(base64Encoded: String(dataURL[dataURL.index(after: comma)...]), options: .ignoreUnknownCharacters),
+              let image = UIImage(data: data) else { return }
+        var items: [Any] = [image]
+        let t = shareText(text)
+        if !t.isEmpty { items.append(t) }
+        present(UIActivityViewController(activityItems: items, applicationActivities: nil), from: view, on: top)
+    }
+
+    /// 共有の文（GameStoreURL があれば改行してあとに足す）
+    private func shareText(_ text: String) -> String {
         var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let url = GameSettings.storeURL { t += (t.isEmpty ? "" : "\n") + url }
-        guard !t.isEmpty else { return }
-        let sheet = UIActivityViewController(activityItems: [t], applicationActivities: nil)
+        return t
+    }
+
+    private func present(_ sheet: UIActivityViewController, from view: UIView, on top: UIViewController) {
         if let pop = sheet.popoverPresentationController {
             // iPad：画面の下の中央から出す
             let b = view.bounds
