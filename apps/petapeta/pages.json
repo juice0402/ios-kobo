@@ -1,0 +1,23 @@
+{
+  "privacyDate": "2026-12-15",
+  "about": {
+    "ja": "氷の島で、ペンギンのなかまといっしょに魚をつったり、氷をほったり、料理を作ったりしながら、島をそだてる街づくりゲームです。iPhone と iPad で遊べます。",
+    "en": "A cozy town-building game where you grow an icy island with your penguin friends by fishing, digging ice and cooking. Works on iPhone and iPad. The game is in Japanese."
+  },
+  "workshopUrl": "https://asobi-talk.com/kobo/",
+  "browserVersion": false,
+  "faq": {
+    "ja": [
+      ["音が出ません", "iPhone の消音モード（サイレント）のときは鳴りません。音は画面をはじめてさわったあとに鳴りはじめます。大きさは「せってい」の「音」で変えられます。"],
+      ["セーブはどうなっていますか", "島はひとりでに保存されます（数秒ごとと、建てる・かたづけるのあと、ほかのアプリに切りかえるとき）。データはこの端末の中だけにあり、アプリを削除すると消えます。"],
+      ["ランキングと実績はどこで見られますか", "Game Center にサインインしていると、島のにぎわいのランキングと実績が記録されます。iPhone の「Game Center」から見られます。"],
+      ["ネットにつないでいないと遊べませんか", "つながなくても遊べます。アプリの中にすべて入っています。"]
+    ],
+    "en": [
+      ["There is no sound", "The game is silent when your iPhone is in Silent mode. Sound starts after you first touch the screen. You can change the volume under Sound in the settings."],
+      ["How is my island saved?", "The island saves by itself every few seconds, after building or removing something, and when you switch to another app. The data stays only on your device and is deleted with the app."],
+      ["Where can I see the ranking and achievements?", "When you are signed in to Game Center, your island's liveliness ranking and achievements are recorded. You can see them in Game Center on your device."],
+      ["Do I need an internet connection?", "No. Everything is inside the app."]
+    ]
+  }
+}

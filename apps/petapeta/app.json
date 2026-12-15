@@ -1,0 +1,93 @@
+{
+  "bundleId": "com.asobi-talk.petapeta-island",
+  "version": "1.0",
+  "name": {
+    "ja": "ぺたぺたアイランド",
+    "en": "Petapeta Island"
+  },
+  "game": {
+    "repo": "juice0402/penguin-island",
+    "ref": "10359f9029fafcc700ca917c097ca6f0309f6c43",
+    "file": "index.html",
+    "extra": [
+      "engine",
+      "game",
+      "assets"
+    ]
+  },
+  "origin": "scheme",
+  "languages": [
+    "ja"
+  ],
+  "langGlobals": [],
+  "devices": [
+    "iphone",
+    "ipad"
+  ],
+  "iphoneOrientation": "portrait",
+  "safeArea": "ignore",
+  "zoom": "none",
+  "gameCenter": {
+    "leaderboard": "petapeta_best"
+  },
+  "background": "#2A82C4",
+  "category": "public.app-category.simulation-games",
+  "store": {
+    "primaryCategory": "GAMES",
+    "subcategories": [
+      "GAMES_SIMULATION",
+      "GAMES_CASUAL"
+    ],
+    "copyright": "2026 Hanpen (asobi-talk.com)",
+    "thirdPartyContent": true
+  },
+  "privacy": {
+    "stored": {
+      "ja": "島（建物・かざり・土地）、なかまと服、持ち物と料理、にぎわい、実績、せってい",
+      "en": "your island (buildings, decorations and land), your penguin friends and their outfits, your items and dishes, the island's liveliness, achievements and your settings"
+    }
+  },
+  "screenshots": {
+    "languages": [
+      "ja"
+    ],
+    "scenes": [
+      {
+        "name": "1-fest",
+        "wait": 6,
+        "js": "location.hash='shot=fest'",
+        "settle": true
+      },
+      {
+        "name": "2-town",
+        "wait": 6,
+        "js": "location.hash='shot=town'",
+        "settle": true
+      },
+      {
+        "name": "3-build",
+        "wait": 6,
+        "js": "location.hash='shot=build'",
+        "settle": true
+      },
+      {
+        "name": "4-wear",
+        "wait": 6,
+        "js": "location.hash='shot=wear'",
+        "settle": true
+      },
+      {
+        "name": "5-bath",
+        "wait": 6,
+        "js": "location.hash='shot=bath'",
+        "settle": true
+      },
+      {
+        "name": "6-matsuri",
+        "wait": 6,
+        "js": "location.hash='shot=matsuri'",
+        "settle": true
+      }
+    ]
+  }
+}
