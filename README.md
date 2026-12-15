@@ -110,6 +110,7 @@ Actions の「App Store の数字」が毎日 10:17（日本時間）に、App S
 | `APP_RANKING()` | ランキング（全員・全期間）を開く。ランキングがあるアプリだけ |
 | `APP_NOTIFY_SET(list)` | 先の通知の予約を全部入れかえる（空なら全部消す）。`list`＝`[{id, at（ミリ秒・壁の時計）, title, body}]`・60こまで。はじめて空でない list で iOS の許可を聞く。アプリが前にいるあいだは出さず、前に出たら届いた通知を片づける。app.json の `"notifications": true` のアプリだけ（むかいの席） |
 | `APP_KEEP_AWAKE(on)` | `true` で画面を自動で暗くしない・`false` でもとに戻す（isIdleTimerDisabled）。app.json の `"keepAwake": true` のアプリだけ |
+| `APP_SHARE_IMAGE(dataURL, text)` | 絵つきの共有メニュー（PNG か JPEG の data URL・40MB まで）。「画像を保存」もできる。`storeUrl` があれば文のあとに改行して足す。返り値はない（ゲームは押したあと少し受けない）。app.json の `"shareImage": true` のアプリだけ（星屑テラリウム・Info.plist に写真に足すときの説明も入る） |
 
 Game Center の関数は、Game Center を使うアプリ（下の gamecenter.json があるか、app.json に `"gameCenter": {"leaderboard": "<ID>"}`）だけ。
 
@@ -186,6 +187,7 @@ iPhone 886×1920・iPad 1200×1600、15〜30秒、30fps、H.264、無音のス�
    - 音：`"audio": "playback"`＝消音スイッチでも鳴る（アプリの音の扱いもページの navigator.audioSession も playback に）。`"backgroundAudio": true`＝裏でも鳴らせる（UIBackgroundModes audio・audio が playback のときだけ）。審査で「裏で鳴らさないのに audio」と戻されないよう、審査のメモに鳴らし方を書く。ふつうのゲームは書かない（ambient＝消音スイッチに従う）
    - 横向きのスクショ：`screenshots.orientation: "landscape"`（2868×1320・2752×2064）
    - iPad の窓の最小の幅：`"minWindowWidth": 480`（ポイント・iPad で窓を細くしたとき。iPhone は関係なし）
+   - 絵つきの共有：`"shareImage": true`＝`window.APP_SHARE_IMAGE(dataURL, text)`（12/15 星屑テラリウム）。ゲームは「APP_SHARE_IMAGE があればそれ → なければ navigator.canShare({files}) → どちらもなければ送るを出さない」。アプリでは navigator.share を当てにしない
 2. `python3 scripts/pages.py` で docs/ を作りなおしてコミット
 3. Actions で check → スクショを見て OK なら testflight
 
