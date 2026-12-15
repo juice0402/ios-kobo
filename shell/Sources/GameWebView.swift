@@ -129,24 +129,34 @@ final class GameHostView: UIView {
         guard loaded else { return }
         setNeedsLayout()
         layoutIfNeeded()
+        // 2回目（1秒後）は、ずれが見つからなくても1回だけ大きさを伝えなおす（見えないずれの保険）
         for (i, delay) in [0.3, 1.0, 2.5, 5.0].enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.syncPageSize(alwaysResize: i == 0) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.syncPageSize(alwaysResize: i == 0, unitsCheckForce: i == 1)
+            }
         }
     }
 
-    private func syncPageSize(alwaysResize: Bool) {
+    private func syncPageSize(alwaysResize: Bool, unitsCheckForce: Bool = false) {
         guard window != nil, bounds.width > 0, bounds.height > 0 else { return }
         if webView.frame != bounds { webView.frame = bounds }
         let sv = webView.scrollView
         let zoomOff = abs(sv.zoomScale - sv.minimumZoomScale) > 0.001
         let z = max(webView.pageZoom, 0.1)
         let want = CGSize(width: bounds.width / z, height: bounds.height / z)
-        let js = "[window.innerWidth, window.innerHeight, window.visualViewport ? window.visualViewport.scale : 1]"
+        // 100vw・100vh の箱の大きさも測る（12/15 iPad mini：もどったあと innerWidth は正しいのに、vw・vh だけが
+        // アプリの切りかえの小さな絵の大きさのまま残り、vw・vh で決めている文字や板がとても小さくなった）
+        let js = "(function(){var d=document.createElement('div');"
+            + "d.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;visibility:hidden;pointer-events:none';"
+            + "document.documentElement.appendChild(d);var r=d.getBoundingClientRect();d.remove();"
+            + "return [innerWidth,innerHeight,window.visualViewport?visualViewport.scale:1,r.width,r.height]})()"
         webView.evaluateJavaScript(js) { [weak self] result, _ in
             guard let self else { return }
-            var off = zoomOff
-            if let s = result as? [NSNumber], s.count == 3 {
-                off = off || abs(s[0].doubleValue - want.width) > 2 || abs(s[1].doubleValue - want.height) > 2
+            var off = zoomOff || unitsCheckForce
+            if let s = result as? [NSNumber], s.count == 5 {
+                let iw = s[0].doubleValue, ih = s[1].doubleValue
+                off = off || abs(iw - want.width) > 2 || abs(ih - want.height) > 2
+                off = off || abs(s[3].doubleValue - iw) > 2 || abs(s[4].doubleValue - ih) > 2
                 // 倍率はゲームの initial-scale のとおり（いつもの 1）のときだけくらべる
                 if abs(sv.minimumZoomScale - 1) < 0.001 { off = off || abs(s[2].doubleValue - 1) > 0.01 }
             }
