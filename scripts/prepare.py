@@ -429,6 +429,13 @@ def make_project(app, cfg, proj, build_number, gc=None):
             fail(f"app.json の {key} は true か false")
         if cfg.get(key):
             info[plist_key] = True
+    # shareImage：window.APP_SHARE_IMAGE（絵つきの共有・12/15 星屑テラリウム）。共有メニューの「画像を保存」で
+    # 落ちないように、写真に足すときの説明（NSPhotoLibraryAddUsageDescription）も入れる。項目がないアプリは今までどおり
+    if "shareImage" in cfg and not isinstance(cfg["shareImage"], bool):
+        fail("app.json の shareImage は true か false")
+    if cfg.get("shareImage"):
+        info["GameShareImage"] = True
+        info["NSPhotoLibraryAddUsageDescription"] = "写した絵を写真に保存するときに使います。"
     # minWindowWidth：iPad で窓を細くしたときの最小の幅（ポイント。12/12 むかいの席）
     if "minWindowWidth" in cfg:
         mw = cfg["minWindowWidth"]

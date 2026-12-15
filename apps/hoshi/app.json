@@ -1,0 +1,83 @@
+{
+  "bundleId": "com.asobi-talk.hoshikuzu-terrarium",
+  "version": "1.0",
+  "name": {
+    "ja": "星屑テラリウム",
+    "en": "Stardust Terrarium"
+  },
+  "game": {
+    "repo": "juice0402/hoshikuzu",
+    "ref": "726268a1bebf93412af756e16e537e98b3afc595",
+    "file": "index.html",
+    "extra": [
+      "assets"
+    ]
+  },
+  "origin": "scheme",
+  "languages": [
+    "ja"
+  ],
+  "langGlobals": [],
+  "devices": [
+    "iphone",
+    "ipad"
+  ],
+  "iphoneOrientation": "portrait",
+  "safeArea": "ignore",
+  "zoom": "none",
+  "shareImage": true,
+  "background": "#1E1E40",
+  "category": "public.app-category.simulation-games",
+  "store": {
+    "primaryCategory": "GAMES",
+    "subcategories": [
+      "GAMES_SIMULATION",
+      "GAMES_CASUAL"
+    ],
+    "copyright": "2026 Hanpen (asobi-talk.com)",
+    "thirdPartyContent": true
+  },
+  "privacy": {
+    "stored": {
+      "ja": "宇宙のセーブ（星・生き物・町とその歩み）、音量、取った実績のしるし",
+      "en": "your universe save (planets, creatures, towns and their history), the sound volume and which achievements you have earned"
+    }
+  },
+  "screenshots": {
+    "languages": [
+      "ja"
+    ],
+    "scenes": [
+      {
+        "name": "1-dust",
+        "wait": 6,
+        "js": "location.hash='shot=dust'"
+      },
+      {
+        "name": "2-born",
+        "wait": 6,
+        "js": "location.hash='shot=born'"
+      },
+      {
+        "name": "3-life",
+        "wait": 6,
+        "js": "location.hash='shot=life'"
+      },
+      {
+        "name": "4-holo",
+        "wait": 6,
+        "js": "location.hash='shot=holo'"
+      },
+      {
+        "name": "5-town",
+        "wait": 9,
+        "js": "location.hash='shot=town'"
+      },
+      {
+        "name": "6-photo",
+        "wait": 6,
+        "js": "location.hash='shot=photo'"
+      }
+    ]
+  }
+}
