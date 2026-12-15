@@ -121,31 +121,52 @@ final class GameHostView: UIView {
     // 裏にいるあいだに iPadOS がアプリの画面を別の大きさで組みなおすことがあり（アプリの切りかえの絵のため）、
     // もどったあともページの中の大きさ（innerWidth・100vw）だけが細いまま残ることがある
     // （12/13 iPad mini の縦で、むかいの席が左はしの約 438pt にだけ出た）。
-    // もどったら組みなおし、ページの大きさが画面とずれていれば、WKWebView の大きさをいったん 1pt 変えてから戻して
-    // WebKit に伝えなおし、resize を送る。ずれていなければ何もしない（ほかのアプリも同じ）
+    // もどったら組みなおし、ページの大きさ（innerWidth・innerHeight）か表示の倍率（visualViewport.scale・
+    // scrollView の zoomScale）が画面とずれていれば、倍率を戻し、WKWebView の大きさをいったん 1pt 変えてから戻して
+    // WebKit に伝えなおす。ずれていなくても、1回目の点検のあとに resize を1回送る（ゲームが大きさを測りなおす）。
+    // 12/15 iPad mini で、もどると UI がとても小さく（縦の割合で縮んだように）見えた → 倍率の点検と点検の回数を足した
     @objc private func cameBack() {
         guard loaded else { return }
         setNeedsLayout()
         layoutIfNeeded()
-        for delay in [0.2, 0.8, 2.0] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.syncPageSize() }
+        for (i, delay) in [0.3, 1.0, 2.5, 5.0].enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.syncPageSize(alwaysResize: i == 0) }
         }
     }
 
-    private func syncPageSize() {
+    private func syncPageSize(alwaysResize: Bool) {
         guard window != nil, bounds.width > 0, bounds.height > 0 else { return }
         if webView.frame != bounds { webView.frame = bounds }
+        let sv = webView.scrollView
+        let zoomOff = abs(sv.zoomScale - sv.minimumZoomScale) > 0.001
         let z = max(webView.pageZoom, 0.1)
         let want = CGSize(width: bounds.width / z, height: bounds.height / z)
-        webView.evaluateJavaScript("[window.innerWidth, window.innerHeight]") { [weak self] result, _ in
-            guard let self, let s = result as? [NSNumber], s.count == 2 else { return }
-            guard abs(s[0].doubleValue - want.width) > 2 || abs(s[1].doubleValue - want.height) > 2 else { return }
+        let js = "[window.innerWidth, window.innerHeight, window.visualViewport ? window.visualViewport.scale : 1]"
+        webView.evaluateJavaScript(js) { [weak self] result, _ in
+            guard let self else { return }
+            var off = zoomOff
+            if let s = result as? [NSNumber], s.count == 3 {
+                off = off || abs(s[0].doubleValue - want.width) > 2 || abs(s[1].doubleValue - want.height) > 2
+                // 倍率はゲームの initial-scale のとおり（いつもの 1）のときだけくらべる
+                if abs(sv.minimumZoomScale - 1) < 0.001 { off = off || abs(s[2].doubleValue - 1) > 0.01 }
+            }
+            guard off else {
+                if alwaysResize { self.webView.evaluateJavaScript("window.dispatchEvent(new Event('resize'));") }
+                return
+            }
+            if zoomOff { sv.setZoomScale(sv.minimumZoomScale, animated: false) }
             var nudged = self.bounds
             nudged.size.width -= 1
+            nudged.size.height -= 1
             self.webView.frame = nudged
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
                 guard let self else { return }
                 self.webView.frame = self.bounds
+                self.webView.setNeedsLayout()
+                self.webView.layoutIfNeeded()
+                if abs(self.webView.scrollView.zoomScale - self.webView.scrollView.minimumZoomScale) > 0.001 {
+                    self.webView.scrollView.setZoomScale(self.webView.scrollView.minimumZoomScale, animated: false)
+                }
                 self.webView.evaluateJavaScript("window.dispatchEvent(new Event('resize'));")
             }
         }
