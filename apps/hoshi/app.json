@@ -7,7 +7,7 @@
   },
   "game": {
     "repo": "juice0402/hoshikuzu",
-    "ref": "7009c40417a180edd57d16e197d880bb737936f6",
+    "ref": "726268a1bebf93412af756e16e537e98b3afc595",
     "file": "index.html",
     "extra": [
       "assets"
@@ -70,7 +70,7 @@
       },
       {
         "name": "5-town",
-        "wait": 6,
+        "wait": 9,
         "js": "location.hash='shot=town'"
       },
       {
