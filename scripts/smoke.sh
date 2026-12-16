@@ -9,14 +9,14 @@ limit() { local s="$1"; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
 
 # GPU のない Mac ではシミュレーターの起動に4〜5分かかり、前の上限（5分）を越えてよく止まった（11/12〜）。
 # 組み立てのあいだに起動を始めておき、待つ時間を長くして、それでも終わらなければ止めてもう一度起動する。
-UDID=$(python3 scripts/shots.py pick iphone) || exit 1
+UDID=$(python3 scripts/shots.py pick "${SMOKE_KIND:-iphone}") || exit 1
 BOOT_START=$SECONDS
 limit 120 xcrun simctl boot "$UDID" >/dev/null 2>&1 &
 BOOT_PID=$!
 
-limit 1200 xcodebuild build -project "build/$APP/project/App.xcodeproj" -scheme App -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -quiet || exit 1
-APP_PATH=$(ls -d build/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
+limit 1200 xcodebuild build -project "build/$APP/project/App.xcodeproj" -scheme App -configuration "${SMOKE_CONFIG:-Debug}" \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath "${SMOKE_DD:-build/dd}" CODE_SIGNING_ALLOWED=NO -quiet || exit 1
+APP_PATH=$(ls -d "${SMOKE_DD:-build/dd}"/Build/Products/"${SMOKE_CONFIG:-Debug}"-iphonesimulator/*.app | head -1)
 echo "組み立て: ${APP_PATH} （$(du -sh "${APP_PATH}" | cut -f1)）"
 for f in Game/index.html Info.plist PrivacyInfo.xcprivacy; do
   [ -e "${APP_PATH}/$f" ] || { echo "::error::アプリの中に $f がありません"; exit 1; }
@@ -35,13 +35,13 @@ echo "シミュレーターの起動: $((SECONDS - BOOT_START)) 秒（組み立�
 limit 120 xcrun simctl install "$UDID" "$APP_PATH" || { echo "::error::入れられません"; exit 1; }
 MARK="$RUNNER_TEMP/launch-mark"; touch "$MARK" 2>/dev/null || { MARK=$(mktemp); }
 limit 120 xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "(ja)" || { echo "::error::起動しません"; exit 1; }
-sleep 20
+sleep "${SMOKE_WAIT:-20}"
 # 落ちたかどうかはクラッシュの記録で見る（GPU のない Mac ではシミュレーターが重く、画面の撮影や
 # 動いているかの問い合わせが返ってこないことがあるため、そちらは参考だけにする）
 CRASH=$(find "$HOME/Library/Logs/DiagnosticReports" -newer "$MARK" \( -name "${PRODUCT_NAME}*" -o -name "*${BUNDLE_ID}*" \) 2>/dev/null | head -1)
 if [ -n "$CRASH" ]; then
   echo "::error::アプリが落ちました: $(basename "$CRASH")"
-  head -c 3000 "$CRASH"; exit 1
+  head -c "${SMOKE_CRASH_BYTES:-3000}" "$CRASH"; exit 1
 elif limit 30 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -q "UIKitApplication:$BUNDLE_ID"; then
   echo "起動の確認: OK（アプリは動いたまま）"
 else

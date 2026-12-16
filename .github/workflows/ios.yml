@@ -157,7 +157,7 @@ jobs:
     needs: [plan, shots]
     if: always() && needs.plan.result == 'success' && needs.plan.outputs.mode != 'preview' && needs.plan.outputs.mode != 'experiment' && needs.plan.outputs.mode != 'attach' && needs.plan.outputs.mode != 'promo' && needs.shots.result != 'failure' && needs.shots.result != 'cancelled'
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -200,7 +200,7 @@ jobs:
 
       - name: シミュレーターで起動を確かめる
         if: env.MODE == 'check'
-        run: bash scripts/smoke.sh "$APP"
+        run: bash scripts/hunt.sh "$APP"
 
       - name: スクショを受け取る
         if: env.MODE == 'store' || env.MODE == 'review'
