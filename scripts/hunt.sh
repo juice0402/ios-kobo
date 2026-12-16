@@ -3,9 +3,8 @@
 set -uo pipefail
 APP="$1"
 echo "== Xcode"; ls -d /Applications/Xcode*.app
-XS=$(ls -d /Applications/Xcode_26*.app | grep -v -i -E 'beta|candidate' | sort -V | tail -1)
-X27=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
-[ -n "$X27" ] && XS="$X27 $XS"
+XS=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v -i -E 'beta|candidate' | sort -V | tail -1)
+[ -n "$XS" ] || XS=$(ls -d /Applications/Xcode_2*.app | sort -V | tail -1)
 n=0
 for X in $XS; do
   sudo xcode-select -s "$X"; echo "==== $(xcodebuild -version | head -1)"
