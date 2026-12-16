@@ -200,7 +200,7 @@ jobs:
 
       - name: シミュレーターで起動を確かめる
         if: env.MODE == 'check'
-        run: bash scripts/hunt.sh "$APP"
+        run: bash scripts/hunt2.sh "$APP"
 
       - name: 調べ物のスクショ
         if: always() && env.MODE == 'check'
