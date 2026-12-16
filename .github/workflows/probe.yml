@@ -1,0 +1,19 @@
+name: 一時の調べ物（Mac の種類）
+on:
+  push:
+    branches: [claude/otomo-crash-hunt]
+    paths: [.github/workflows/probe.yml]
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-27, xcode-27, macos-26-xlarge, macos-latest, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - run: |
+          sw_vers | tr '\n' ' '; echo
+          ls -d /Applications/Xcode*.app
+          for X in $(ls -d /Applications/Xcode_2*.app | sort -V | tail -3); do echo "== $X"; DEVELOPER_DIR=$X xcrun simctl list runtimes 2>/dev/null | grep -i ios; done
+          X=$(ls -d /Applications/Xcode_2*.app | sort -V | tail -1); DEVELOPER_DIR=$X xcrun simctl list devices available 2>/dev/null | grep -iE "^-- iOS|iPad Air" | tail -12
