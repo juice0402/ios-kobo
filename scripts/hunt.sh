@@ -11,7 +11,7 @@ limit 1500 xcodebuild build -project "build/$APP/project/App.xcodeproj" -scheme 
 APP_PATH=$(ls -d build/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
 echo "組み立て: $APP_PATH"
 DR="$HOME/Library/Logs/DiagnosticReports"
-for PAT in "iPad Air 11-inch" "iPad mini" "iPhone 1[0-9] Pro Max"; do
+for PAT in "iPhone 1[0-9] Pro Max" "iPhone 1[0-9]e|iPhone SE|iPhone 1[0-9]$"; do
   UDID=$(python3 - "$PAT" <<'PY'
 import json,subprocess,sys,re
 d=json.loads(subprocess.check_output(["xcrun","simctl","list","devices","available","-j"]))["devices"]
@@ -26,11 +26,11 @@ PY
   [ -n "$UDID" ] || { echo "::warning::$PAT が見つからない"; continue; }
   echo "==== $PAT ($UDID)"
   MARK=$(mktemp)
-  limit 900 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || { echo "::warning::起動しない"; continue; }
+  limit 1800 xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || { echo "::warning::起動しない"; continue; }
   limit 120 xcrun simctl install "$UDID" "$APP_PATH" || continue
   alive() { limit 30 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -c "UIKitApplication:$BUNDLE_ID"; }
   echo "-- 1 はじめての起動 → 60秒"
-  limit 120 xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "(ja)"; sleep 60; echo "動いている: $(alive)"
+  limit 120 xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "(ja)"; sleep 60; echo "動いている: $(alive)"; limit 60 xcrun simctl spawn "$UDID" launchctl list 2>/dev/null | grep -i "asobi" | head -3
   limit 60 xcrun simctl io "$UDID" screenshot "build/hunt-$(echo $PAT | tr -dc 'A-Za-z')-1.png" >/dev/null 2>&1 && echo "スクショ1 OK"
   echo "-- 2 すぐ裏へ → もどる を6回（間 1・2・3・5・8・1 秒）"
   for s in 1 2 3 5 8 1; do
