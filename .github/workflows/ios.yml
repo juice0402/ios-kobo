@@ -156,7 +156,7 @@ jobs:
   build:
     needs: [plan, shots]
     if: always() && needs.plan.result == 'success' && needs.plan.outputs.mode != 'preview' && needs.plan.outputs.mode != 'experiment' && needs.plan.outputs.mode != 'attach' && needs.plan.outputs.mode != 'promo' && needs.shots.result != 'failure' && needs.shots.result != 'cancelled'
-    runs-on: macos-27
+    runs-on: xcode-27
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -182,7 +182,7 @@ jobs:
 
       - name: Xcode をえらぶ
         run: |
-          ls -d /Applications/Xcode*.app; X=$(ls -d /Applications/Xcode_2*.app | grep -v -i -E 'beta|candidate' | sort -V | tail -1)
+          X=/Applications/Xcode_27.2.app
           sudo xcode-select -s "$X"
           xcodebuild -version | head -1
 
@@ -201,6 +201,14 @@ jobs:
       - name: シミュレーターで起動を確かめる
         if: env.MODE == 'check'
         run: bash scripts/hunt.sh "$APP"
+
+      - name: 調べ物のスクショ
+        if: always() && env.MODE == 'check'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hunt-${{ matrix.app }}
+          path: build/hunt-*.png
+          if-no-files-found: ignore
 
       - name: スクショを受け取る
         if: env.MODE == 'store' || env.MODE == 'review'
