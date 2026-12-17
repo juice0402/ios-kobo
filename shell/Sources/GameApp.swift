@@ -72,6 +72,9 @@ enum GameSettings {
     /// iPad の窓の最小の幅（app.json の "minWindowWidth"。0＝決めない）
     static var minWindowWidth: CGFloat { CGFloat((info["GameMinWindowWidth"] as? NSNumber)?.doubleValue ?? 0) }
 
+    /// 起動の守りを使うか（app.json の "launchGuard"・12/17 むかいの席。GameWebView.swift の guarded）
+    static var launchGuard: Bool { (info["GameLaunchGuard"] as? Bool) == true }
+
     /// 共有の文のあとに足すストアの URL（app.json の storeUrl。公開のあとに入れる）
     static var storeURL: String? { nonEmpty(info["GameStoreURL"]) }
 

@@ -12,10 +12,14 @@ struct GameWebView: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         weak var bridge: GameBridge?
+        // 起動の守り（app.json の "launchGuard"）のアプリだけ入る。ないアプリは nil＝前と同じ動き
+        var onFinish: (() -> Void)?
+        var onTerminate: ((WKWebView) -> Void)?
 
         // 読み終えたら、ゲームから呼べる関数の側に知らせる（Game Center のログインなど）
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             bridge?.pageDidLoad()
+            onFinish?()
             webView.scrollView.pinchGestureRecognizer?.isEnabled = false   // 読みこみのあとに WebKit が戻すことがある
         }
 
@@ -44,7 +48,7 @@ struct GameWebView: UIViewRepresentable {
 
         // メモリ不足などでページの処理が落ちたら、開きなおす（記録は端末に残っている）
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            webView.reload()
+            if let onTerminate { onTerminate(webView) } else { webView.reload() }
         }
 
         // alert / confirm をアプリのダイアログで出す
@@ -78,6 +82,12 @@ final class GameHostView: UIView {
     private let bridge = GameBridge()
     private var loaded = false
     private var zoom: CGFloat = 1
+    // 起動の守り（"launchGuard" のアプリだけ使う・12/17 むかいの席）
+    private let guarded = GameSettings.launchGuard
+    private var pageReady = false          // ページを読み終えたか（didFinish）
+    private var syncRound = 0              // cameBack の予約の番号（古い予約は動かさない）
+    private var reloadTimes: [Date] = []   // ページの処理が落ちて開きなおした時刻
+    private var reloadWaiting = false      // 裏にいるあいだに落ちた → 前にもどってから開きなおす
 
     init(coordinator: GameWebView.Coordinator) {
         let config = WKWebViewConfiguration()
@@ -116,6 +126,28 @@ final class GameHostView: UIView {
         // ホーム画面からもどったときに、ページの大きさを画面に合わせなおす（12/13 むかいの席・下の cameBack）
         NotificationCenter.default.addObserver(self, selector: #selector(cameBack),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+        if guarded {
+            coordinator.onFinish = { [weak self] in self?.pageReady = true }
+            coordinator.onTerminate = { [weak self] _ in self?.pageDied() }
+        }
+    }
+
+    // 起動の守り：ページの処理が落ちたときの開きなおしを、裏にいるあいだは待ち、60秒に3回までにする
+    // （落ちる → 開きなおす → また落ちる、のくり返しでアプリごと止められないように）
+    private func pageDied() {
+        pageReady = false
+        syncRound += 1
+        guard UIApplication.shared.applicationState == .active else { reloadWaiting = true; return }
+        reloadPage()
+    }
+
+    private func reloadPage() {
+        reloadWaiting = false
+        let now = Date()
+        reloadTimes = reloadTimes.filter { now.timeIntervalSince($0) < 60 }
+        guard reloadTimes.count < 3 else { return }
+        reloadTimes.append(now)
+        if webView.url == nil { load(scriptsReady: true) } else { webView.reload() }
     }
 
     // 裏にいるあいだに iPadOS がアプリの画面を別の大きさで組みなおすことがあり（アプリの切りかえの絵のため）、
@@ -127,6 +159,24 @@ final class GameHostView: UIView {
     // 12/15 iPad mini で、もどると UI がとても小さく（縦の割合で縮んだように）見えた → 倍率の点検と点検の回数を足した
     @objc private func cameBack() {
         guard loaded else { return }
+        if guarded {
+            // 起動の守り：読みこみのとちゅうのページにはさわらない（起動のすぐあとの didBecomeActive もここに来る）。
+            // 前の予約は動かさず、1秒後の「見つからなくても 1pt 動かす」もしない（ずれを見つけたときだけ直す）
+            if reloadWaiting { reloadPage(); return }
+            guard pageReady else { return }
+            setNeedsLayout()
+            layoutIfNeeded()
+            syncRound += 1
+            let round = syncRound
+            for (i, delay) in [0.3, 1.0, 2.5, 5.0].enumerated() {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    guard let self, self.syncRound == round, self.pageReady,
+                          UIApplication.shared.applicationState == .active else { return }
+                    self.syncPageSize(alwaysResize: i == 0)
+                }
+            }
+            return
+        }
         setNeedsLayout()
         layoutIfNeeded()
         // 2回目（1秒後）は、ずれが見つからなくても1回だけ大きさを伝えなおす（見えないずれの保険）
@@ -188,6 +238,8 @@ final class GameHostView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         let w = GameSettings.minWindowWidth
+        // 起動の守り：iPhone では窓の大きさを決めない（iPhone の画面は 480pt より細いことがある）
+        if guarded, UIDevice.current.userInterfaceIdiom != .pad { return }
         guard w > 0, let limits = window?.windowScene?.sizeRestrictions, limits.minimumSize.width < w else { return }
         limits.minimumSize = CGSize(width: w, height: limits.minimumSize.height)
     }
@@ -218,48 +270,49 @@ final class GameHostView: UIView {
         return (z * 20).rounded(.down) / 20
     }
 
-    private func load() {
+    private func load(scriptsReady: Bool = false) {
         let ucc = webView.configuration.userContentController
+        if !scriptsReady {
+            // 端末の言語をゲームに渡す（WKWebView の navigator.language は英語のままになることがあるため）
+            let langs = (try? JSONSerialization.data(withJSONObject: Locale.preferredLanguages))
+                .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+            var start = "window.APP_LANGS=\(langs);window.APP_PLATFORM='ios';window.APP_ZOOM=\(zoom);"
+            for name in GameSettings.langGlobals where name.range(of: "^[A-Za-z_$][A-Za-z0-9_$]*$", options: .regularExpression) != nil {
+                start += "window.\(name)=window.APP_LANGS;"
+            }
+            // 消音スイッチに従う（iOS 16.4 から）。"audio": "playback" のアプリは、ページの音も消音スイッチで止めない
+            // （Web Audio だけのページは WebKit が ambient にするため、ページの側でも playback と伝える。GameApp.init と組）
+            let webAudio = GameSettings.audio == "playback" ? "playback" : "ambient"
+            start += "try{if(navigator.audioSession)navigator.audioSession.type='\(webAudio)'}catch(e){}"
+            // ゲームから呼べる関数（振動・Game Center・共有。GameBridge.swift）
+            ucc.add(bridge, name: "app")
+            start += GameBridge.startScript
+            ucc.addUserScript(WKUserScript(source: start, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
-        // 端末の言語をゲームに渡す（WKWebView の navigator.language は英語のままになることがあるため）
-        let langs = (try? JSONSerialization.data(withJSONObject: Locale.preferredLanguages))
-            .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
-        var start = "window.APP_LANGS=\(langs);window.APP_PLATFORM='ios';window.APP_ZOOM=\(zoom);"
-        for name in GameSettings.langGlobals where name.range(of: "^[A-Za-z_$][A-Za-z0-9_$]*$", options: .regularExpression) != nil {
-            start += "window.\(name)=window.APP_LANGS;"
-        }
-        // 消音スイッチに従う（iOS 16.4 から）。"audio": "playback" のアプリは、ページの音も消音スイッチで止めない
-        // （Web Audio だけのページは WebKit が ambient にするため、ページの側でも playback と伝える。GameApp.init と組）
-        let webAudio = GameSettings.audio == "playback" ? "playback" : "ambient"
-        start += "try{if(navigator.audioSession)navigator.audioSession.type='\(webAudio)'}catch(e){}"
-        // ゲームから呼べる関数（振動・Game Center・共有。GameBridge.swift）
-        ucc.add(bridge, name: "app")
-        start += GameBridge.startScript
-        ucc.addUserScript(WKUserScript(source: start, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            // ピンチやダブルタップで画面が拡大しないようにする（ゲームの viewport に user-scalable=no がないと、
+            // メニューなどで拡大できてしまった・11/25）。ゲームの viewport の width・viewport-fit などはそのまま。
+            // iPad の拡大（pageZoom・APP_ZOOM）は別のしくみなので変わらない
+            let noZoom = "(function(){function fix(){var m=document.querySelector('meta[name=viewport]');"
+                + "if(!m){m=document.createElement('meta');m.name='viewport';m.content='width=device-width';(document.head||document.documentElement).appendChild(m)}"
+                + "var kv={},keys=[];(m.content||'').split(',').forEach(function(p){var a=p.split('='),k=(a[0]||'').trim().toLowerCase();"
+                + "if(k){if(!(k in kv))keys.push(k);kv[k]=(a[1]||'').trim()}});"
+                + "var s=kv['initial-scale']||'1';['initial-scale','minimum-scale','maximum-scale','user-scalable'].forEach(function(k){if(!(k in kv))keys.push(k)});"
+                + "kv['initial-scale']=s;kv['minimum-scale']=s;kv['maximum-scale']=s;kv['user-scalable']='no';"
+                + "var c=keys.map(function(k){return kv[k]?k+'='+kv[k]:k}).join(',');if(m.content!==c)m.content=c}"
+                + "fix();window.addEventListener('load',fix)})();"
+            ucc.addUserScript(WKUserScript(source: noZoom, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
-        // ピンチやダブルタップで画面が拡大しないようにする（ゲームの viewport に user-scalable=no がないと、
-        // メニューなどで拡大できてしまった・11/25）。ゲームの viewport の width・viewport-fit などはそのまま。
-        // iPad の拡大（pageZoom・APP_ZOOM）は別のしくみなので変わらない
-        let noZoom = "(function(){function fix(){var m=document.querySelector('meta[name=viewport]');"
-            + "if(!m){m=document.createElement('meta');m.name='viewport';m.content='width=device-width';(document.head||document.documentElement).appendChild(m)}"
-            + "var kv={},keys=[];(m.content||'').split(',').forEach(function(p){var a=p.split('='),k=(a[0]||'').trim().toLowerCase();"
-            + "if(k){if(!(k in kv))keys.push(k);kv[k]=(a[1]||'').trim()}});"
-            + "var s=kv['initial-scale']||'1';['initial-scale','minimum-scale','maximum-scale','user-scalable'].forEach(function(k){if(!(k in kv))keys.push(k)});"
-            + "kv['initial-scale']=s;kv['minimum-scale']=s;kv['maximum-scale']=s;kv['user-scalable']='no';"
-            + "var c=keys.map(function(k){return kv[k]?k+'='+kv[k]:k}).join(',');if(m.content!==c)m.content=c}"
-            + "fix();window.addEventListener('load',fix)})();"
-        ucc.addUserScript(WKUserScript(source: noZoom, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            // 長押しのメニュー・文字の選択・タップの灰色を出さない（アプリらしい手ざわり）。manipulation＝ダブルタップで拡大しない
+            let css = "html{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}"
+                + "input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}"
+            let addCSS = "(function(){var s=document.createElement('style');s.textContent=\(Self.jsString(css));document.head.appendChild(s)})();"
+            ucc.addUserScript(WKUserScript(source: addCSS, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
-        // 長押しのメニュー・文字の選択・タップの灰色を出さない（アプリらしい手ざわり）。manipulation＝ダブルタップで拡大しない
-        let css = "html{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}"
-            + "input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}"
-        let addCSS = "(function(){var s=document.createElement('style');s.textContent=\(Self.jsString(css));document.head.appendChild(s)})();"
-        ucc.addUserScript(WKUserScript(source: addCSS, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-
-        // スクショの自動撮影のときだけ（scripts/screens.sh が環境変数で渡す）
-        if let shot = ProcessInfo.processInfo.environment["SHOT_JS"], !shot.isEmpty {
-            let run = "window.addEventListener('load',function(){setTimeout(function(){try{\(shot)}catch(e){console.log(e)}},400)});"
-            ucc.addUserScript(WKUserScript(source: run, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            // スクショの自動撮影のときだけ（scripts/screens.sh が環境変数で渡す）
+            if let shot = ProcessInfo.processInfo.environment["SHOT_JS"], !shot.isEmpty {
+                let run = "window.addEventListener('load',function(){setTimeout(function(){try{\(shot)}catch(e){console.log(e)}},400)});"
+                ucc.addUserScript(WKUserScript(source: run, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            }
         }
 
         guard let base = Bundle.main.resourceURL,

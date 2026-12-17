@@ -24,6 +24,7 @@
   ],
   "iphoneOrientation": "landscape",
   "minWindowWidth": 480,
+  "launchGuard": true,
   "safeArea": "ignore",
   "zoom": "none",
   "audio": "playback",

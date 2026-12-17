@@ -442,6 +442,13 @@ def make_project(app, cfg, proj, build_number, gc=None):
         if isinstance(mw, bool) or not isinstance(mw, (int, float)) or not 320 <= mw <= 1000:
             fail(f"app.json の minWindowWidth は 320〜1000 の数（いまは {mw!r}）")
         info["GameMinWindowWidth"] = mw
+    # launchGuard：起動の守り（12/17 むかいの席が「起動のあと落ちた」で戻された）。窓の最小の幅は iPad だけ・
+    # ホーム画面からもどったときの点検は読みこみが終わってから・ページの処理が落ちたときの開きなおしに上限。
+    # 項目がないアプリは今までどおり（Info.plist も動きも変わらない）
+    if "launchGuard" in cfg and not isinstance(cfg["launchGuard"], bool):
+        fail("app.json の launchGuard は true か false")
+    if cfg.get("launchGuard"):
+        info["GameLaunchGuard"] = True
 
     spec = {
         "name": "App",
