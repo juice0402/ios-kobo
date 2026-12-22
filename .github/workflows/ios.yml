@@ -41,9 +41,13 @@ on:
 permissions:
   contents: read
 
+# 列（GitHub の Mac は同時に5台まで。12/22 列があふれて「Mac が取れない」が続いた）
+#   アプリ名つきの回 … ios-<app>。同じアプリの新しい回を出すと、古い「待ち」の回は取り消される（動いている回はそのまま）
+#   PR の点検        … ios-pr-<番号>。同じ PR に push しなおすと、前の回は動いていても取り消す（古い結果は使わない）
+#   main の点検      … ios-all
 concurrency:
-  group: ios-${{ github.event.inputs.app || github.event.client_payload.app || 'all' }}
-  cancel-in-progress: false
+  group: ios-${{ github.event.inputs.app || github.event.client_payload.app || (github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number)) || 'all' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   plan:
@@ -57,18 +61,71 @@ jobs:
       - id: p
         env:
           EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'EOF'
           import json, os, re
           from pathlib import Path
+          import urllib.request
           ev = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
           name = os.environ["EVENT"]
+
+          def api(path):
+              req = urllib.request.Request("https://api.github.com/repos/" + os.environ["GITHUB_REPOSITORY"] + path, headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)
+
+          def changed_files(ev, name):
+              """変わったファイルの名前。分からなければ None（＝全部作る）"""
+              try:
+                  if name == "pull_request":
+                      n, out = ev["pull_request"]["number"], []
+                      for page in range(1, 11):
+                          got = api(f"/pulls/{n}/files?per_page=100&page={page}")
+                          out += [x for f in got for x in (f["filename"], f.get("previous_filename")) if x]
+                          if len(got) < 100:
+                              return out
+                      return None
+                  before, after = ev.get("before", ""), ev.get("after", "")
+                  if not re.fullmatch(r"[0-9a-f]{40}", before) or not re.fullmatch(r"[0-9a-f]{40}", after) or set(before) == {"0"}:
+                      return None
+                  got = api(f"/compare/{before}...{after}")
+                  files = got.get("files") or []
+                  if len(files) >= 300:
+                      return None
+                  return [x for f in files for x in (f["filename"], f.get("previous_filename")) if x]
+              except Exception as e:  # noqa: BLE001  分からないときは全部作る
+                  print(f"::notice::変わったファイルを調べられませんでした（全部作ります）: {e}")
+                  return None
+
+          def changed_apps(ev, name, every):
+              files = changed_files(ev, name)
+              if files is None:
+                  return every
+              picked = set()
+              for f in files:
+                  parts = f.split("/")
+                  if parts[0] == "apps" and len(parts) >= 3:
+                      picked.add(parts[1])
+                  elif parts[0] in ("apps", "shell", "scripts") or f == ".github/workflows/ios.yml":
+                      print(f"全部作ります（全部のアプリに関わるファイル: {f}）")
+                      return every
+                  # docs・README など、アプリの中身に入らないファイルは数えない
+              apps = [a for a in every if a in picked]
+              if not apps:
+                  return every
+              print("変わったアプリだけ作ります:", apps)
+              return apps
           if name == "workflow_dispatch":
               i = ev["inputs"]; apps, mode, ref = [i["app"]], i["mode"], i.get("ref", "")
           elif name == "repository_dispatch":
               p = ev.get("client_payload", {}); apps, mode, ref = [p.get("app", "")], p.get("mode", "testflight"), p.get("ref", "")
           else:
-              apps, mode, ref = sorted(d.name for d in Path("apps").iterdir() if (d / "app.json").exists()), "check", ""
+              # push・PR の点検：ふだんは変わったアプリだけ作る。shell・scripts・この workflow が変わったとき
+              # （＝全部のアプリに関わるとき）と、変わったファイルが分からないときだけ全部（12/22 Mac の列をへらす）
+              every = sorted(d.name for d in Path("apps").iterdir() if (d / "app.json").exists())
+              apps, mode, ref = changed_apps(ev, name, every), "check", ""
           for a in apps:
               if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", a) or not Path(f"apps/{a}/app.json").exists():
                   raise SystemExit(f"::error::apps/{a}/app.json がありません")
@@ -160,6 +217,8 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      # GitHub の Mac は同時に5台まで。「全部」の回は4本ずつにして、1台は急ぎの1本用に空けておく（12/22）
+      max-parallel: 4
       matrix:
         app: ${{ fromJSON(needs.plan.outputs.apps) }}
     env:
