@@ -1,6 +1,6 @@
 {
   "bundleId": "com.asobi-talk.petapeta-island",
-  "version": "1.0",
+  "version": "1.0.1",
   "storeUrl": "https://apps.apple.com/jp/app/id6847486105",
   "name": {
     "ja": "ぺたぺたアイランド",
@@ -8,7 +8,7 @@
   },
   "game": {
     "repo": "juice0402/penguin-island",
-    "ref": "10359f9029fafcc700ca917c097ca6f0309f6c43",
+    "ref": "5614d1b8a1877c783d226c6c016fa7e90bb6bf0d",
     "file": "index.html",
     "extra": [
       "engine",
