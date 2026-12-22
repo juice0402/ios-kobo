@@ -1,0 +1,3 @@
+Le jeu est maintenant disponible en 9 langues : japonais, anglais, allemand, français, espagnol, portugais (Brésil), coréen, chinois simplifié et chinois traditionnel.
+Le jeu utilise automatiquement la langue de ton appareil. Tu peux aussi la changer dans le menu, sous « Langue ».
+Correction : en mode paysage, les boutons de la fiche de la patate et de la fenêtre des succès ne répondaient pas toujours.

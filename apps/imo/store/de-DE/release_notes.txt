@@ -1,0 +1,3 @@
+Jetzt in 9 Sprachen spielbar: Japanisch, Englisch, Deutsch, Französisch, Spanisch, Portugiesisch (Brasilien), Koreanisch sowie vereinfachtes und traditionelles Chinesisch.
+Das Spiel richtet sich automatisch nach der Sprache deines Geräts. Im Menü kannst du sie unter „Sprache“ auch selbst ändern.
+Behoben: Im Querformat ließen sich Knöpfe auf der Knollenkarte und im Erfolge-Fenster manchmal nicht antippen.

@@ -1,0 +1,3 @@
+Ahora puedes jugar en 9 idiomas: japonés, inglés, alemán, francés, español, portugués (Brasil), coreano, chino simplificado y chino tradicional.
+El juego usa automáticamente el idioma de tu dispositivo. También puedes cambiarlo en el menú, en "Idioma".
+Corregimos un problema que a veces impedía usar los botones de la tarjeta de la papa y de la ventana de logros en modo horizontal.

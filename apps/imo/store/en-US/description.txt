@@ -1,11 +1,24 @@
-A pixel-art clicker game about sorting the potatoes that come down a conveyor belt. The game text is in Japanese.
+Tap to sort potatoes as they roll down the conveyor belt!
+At first, you sort them by hand. Before you know it, you’re running a fully automated potato factory.
 
-Tap the bad potatoes, such as sprouting ones, to toss them off the belt. Tap the sparkling rare potatoes to catch them. Every good potato that ships earns you money.
+■ Tap to flick: sorting that feels great
+Flick away the sprouting bad potatoes and tap the sparkling rare potatoes to catch them. Every good potato that ships earns you coins.
 
-Spend your money on part-time workers, air blowers, sorting robots and more, and the factory slowly starts running on its own. Upgrades raise your output, and the factory keeps growing, all the way to a second line and a station in space.
+■ Hire, buy, automate
+Part-Timers, Air Blasters, Sort Bots. The more facilities you add, the more the factory runs on its own. Upgrades keep pushing your output higher.
 
-Every rare potato you catch goes into the encyclopedia with its own little story. Catching a very rare potato starts a fever that boosts your output for a while.
+■ A factory that keeps growing
+As production picks up, your factory grows with each new conveyor belt. How big can it get? Play and find out.
 
-Once you earn one trillion yen, you can close the factory and get seeds. Seeds raise the output of your next factory. You also earn a little while the app is closed.
+■ A rare potato collection with silly notes, plus Fever
+Every rare potato you catch goes into your Collection with its own silly little note. Catch an especially rare one to trigger Fever and give production a big boost for a while.
 
-You can play offline. There are no ads and no accounts, and the app collects no data.
+■ Earn a little while you are away
+Your factory keeps earning a little even when the app is closed.
+
+Great for you if
+- you like idle games and clicker games
+- you want something to play a few minutes at a time
+- you love watching numbers go up
+
+No ads and no account needed. You can play offline, and the app collects no data.
