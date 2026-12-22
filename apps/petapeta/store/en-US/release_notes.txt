@@ -1,0 +1,2 @@
+Fixed penguins overlapping in the same spot and becoming hard to see. Penguins standing still now step aside a little so you can see each of them.
+Updated the App Store screenshots.
