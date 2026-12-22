@@ -3,9 +3,11 @@
 
   python3 scripts/test_asc_analytics.py
 """
+import contextlib
 import csv
 import gzip
 import importlib.util
+import io
 import json
 import os
 import sys
@@ -77,7 +79,9 @@ class FakeASC:
         return {"data": []}
 
 
-class AnalyticsTest(unittest.TestCase):
+class AnalyticsBase(unittest.TestCase):
+    """にせものの用意（AnalyticsTest と TerritoryTest で使う）"""
+
     def setUp(self):
         self.cwd = os.getcwd()
         self.dir = tempfile.mkdtemp()
@@ -122,6 +126,8 @@ class AnalyticsTest(unittest.TestCase):
         with open(self.csv, newline="") as f:
             return [dict(r) for r in csv.DictReader(f)]
 
+
+class AnalyticsTest(AnalyticsBase):
     def test_creates_request_when_missing(self):
         fake = FakeASC(has_request=False)
         self.use(fake)
@@ -240,6 +246,111 @@ class AnalyticsTest(unittest.TestCase):
             asc.urllib.request.urlopen = orig
         self.assertNotIn("secret", str(e.exception))
         self.assertNotIn("download.example", str(e.exception))
+
+
+def at(line, territory):
+    """disc・down の行の国（JP）を変える"""
+    return line.replace("\tJP\t", f"\t{territory}\t")
+
+
+class TerritoryTest(AnalyticsBase):
+    """国ごとの数（<app>-territory.csv）"""
+    DISCOVERY = "App Store Discovery and Engagement Standard"
+    DOWNLOADS = "App Downloads Standard"
+    HEAD = "date,territory,impressions,product_page_views,first_time_downloads,redownloads\n"
+
+    def setUp(self):
+        super().setUp()
+        self.territory = Path("build/game/metrics/game-territory.csv")
+
+    def run_with(self, discovery, downloads):
+        """analytics を動かして、ログを返す"""
+        fake = FakeASC(instances={self.DISCOVERY: discovery, self.DOWNLOADS: downloads})
+        self.use(fake)
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            asc.analytics("game")
+        # 報告のファイルは1回ずつしか落とさない
+        self.assertEqual(sorted(self.fetched), sorted(fake.files))
+        return log.getvalue()
+
+    def use(self, fake):
+        super().use(fake)
+        self.fetched, fetch = [], asc.fetch_segment
+        asc.fetch_segment = lambda url: (self.fetched.append(url), fetch(url))[1]
+
+    def assert_sums_match(self):
+        fields = asc.METRIC_COLUMNS[1:]
+        sums = {}
+        with open(self.territory, newline="") as f:
+            for r in csv.DictReader(f):
+                day = sums.setdefault(r["date"], dict.fromkeys(fields, 0))
+                for c in fields:
+                    day[c] += int(r[c])
+        self.assertEqual(sums, {r["date"]: {c: int(r[c]) for c in fields} for r in self.rows()})
+
+    def test_splits_by_territory_and_sums_match_total(self):
+        self.run_with(
+            [("2026-12-25", [DISC + at(disc("2026-12-23", "Impression", 100), "US")
+                             + disc("2026-12-23", "Impression", 40)
+                             + at(disc("2026-12-23", "Page view", 9, "Product page"), "US")
+                             + at(disc("2026-12-23", "Page view", 5, "In-app event"), "US")
+                             + at(disc("2026-12-23", "Tap", 3), "KR"),
+                             DISC + at(disc("2026-12-23", "Impression", 11), "US")
+                             + at(disc("2026-12-22", "Impression", 6), "")])],
+            [("2026-12-25", [DOWN + down("2026-12-23", "First-time Download", 7)
+                             + at(down("2026-12-23", "Redownload", 2), "TW")
+                             + at(down("2026-12-23", "Auto-update", 8), "DE")])])
+        # 空の国は「?」・数えない行だけの国（KR・DE）は書かない・日付 → 国の順
+        self.assertEqual(self.territory.read_text(), self.HEAD
+                         + "2026-12-22,?,6,0,0,0\n"
+                         "2026-12-23,JP,40,0,7,0\n"
+                         "2026-12-23,TW,0,0,0,2\n"
+                         "2026-12-23,US,111,9,0,0\n")
+        self.assertEqual(self.csv.read_text(),
+                         "date,impressions,product_page_views,first_time_downloads,redownloads\n"
+                         "2026-12-22,6,0,0,0\n2026-12-23,151,9,7,2\n")
+        self.assert_sums_match()
+
+    def test_new_instance_replaces_all_territories_of_the_day(self):
+        self.run_with(
+            [("2026-12-24", [DISC + disc("2026-12-22", "Impression", 10) + at(disc("2026-12-22", "Impression", 20), "US")]),
+             ("2026-12-25", [DISC + disc("2026-12-22", "Impression", 15) + at(disc("2026-12-22", "Impression", 5), "KR")])],
+            [])
+        self.assertEqual(self.territory.read_text(), self.HEAD + "2026-12-22,JP,15,0,0,0\n2026-12-22,KR,5,0,0,0\n")
+        self.assert_sums_match()
+
+    def test_file_days_are_replaced_per_report_and_other_days_kept(self):
+        self.csv.parent.mkdir(parents=True)
+        self.csv.write_text("date,impressions,product_page_views,first_time_downloads,redownloads\n"
+                            "2026-12-01,3,0,0,1\n2026-12-22,30,0,4,0\n")
+        self.territory.write_text(self.HEAD + "2026-12-01,JP,3,0,0,1\n2026-12-22,FR,10,0,0,0\n2026-12-22,US,20,0,4,0\n")
+        # 12/22 は表示の報告だけに入っている：表示は全部の国で入れかえ、ダウンロードは前のまま
+        self.run_with([("2026-12-25", [DISC + disc("2026-12-22", "Impression", 8)])], [])
+        self.assertEqual(self.territory.read_text(), self.HEAD
+                         + "2026-12-01,JP,3,0,0,1\n2026-12-22,JP,8,0,0,0\n2026-12-22,US,0,0,4,0\n")
+        self.assert_sums_match()
+
+    def test_no_territory_column_only_warns(self):
+        text = DISC + disc("2026-12-22", "Impression", 12)
+        cut = "".join("\t".join(c for i, c in enumerate(line.split("\t")) if i != 9) + "\n" for line in text.splitlines())
+        self.assertNotIn("Territory", cut)
+        downloads = [("2026-12-25", [DOWN + down("2026-12-22", "Redownload", 2)])]
+        self.assertNotIn("::warning::", self.run_with([("2026-12-25", [text])], downloads))
+        want = self.csv.read_text()
+        self.csv.unlink()
+        self.territory.unlink()
+        self.assertIn("::warning::", self.run_with([("2026-12-25", [cut])], downloads))
+        self.assertFalse(self.territory.exists())
+        self.assertEqual(self.csv.read_text(), want)
+
+    def test_broken_territory_file_does_not_stop_total(self):
+        self.csv.parent.mkdir(parents=True)
+        self.territory.write_text("date,territory\n2026-12-01,JP\n")
+        log = self.run_with([("2026-12-25", [DISC + disc("2026-12-22", "Impression", 12)])], [])
+        self.assertIn("::warning::", log)
+        self.assertEqual(self.rows()[0]["impressions"], "12")
+        self.assertEqual(self.territory.read_text(), "date,territory\n2026-12-01,JP\n")
 
 
 class WorkflowTest(unittest.TestCase):

@@ -42,7 +42,7 @@ main に push したときと PR のときに、全部のゲームで check が�
 
 ## 数字を集める（metrics.yml・asc.py analytics）
 
-Actions の「App Store の数字」が毎日 10:17（日本時間）に、App Store Connect の Analytics Reports API で数字を集め、データだけの枝 `metrics` の `metrics/<app>.csv` に足す（main には push しない）。対象は app.json に `storeUrl` があるアプリ。手で動かすときはアプリの名前を入れられる。
+Actions の「App Store の数字」が毎日 10:17（日本時間）に、App Store Connect の Analytics Reports API で数字を集め、データだけの枝 `metrics` の `metrics/<app>.csv` に足す（main には push しない）。国（Territory）ごとの数は `metrics/<app>-territory.csv`（列 `territory` は Apple の値のまま・空は「?」・4つとも 0 の行はなし）。対象は app.json に `storeUrl` があるアプリ。手で動かすときはアプリの名前を入れられる。
 
 列は `date,impressions,product_page_views,first_time_downloads,redownloads`。報告は App Store Discovery and Engagement と App Store Downloads の Standard・DAILY。
 
