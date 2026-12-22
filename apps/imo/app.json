@@ -15,7 +15,7 @@
   },
   "game": {
     "repo": "juice0402/poitto-imo-kojo",
-    "ref": "b0252dab302a4db024a83c829e57fbebb8e513e0",
+    "ref": "b708a489d28293650f8525e25b08744387f1bf38",
     "file": "index.html"
   },
   "languages": [
@@ -60,7 +60,15 @@
   },
   "screenshots": {
     "languages": [
-      "ja"
+      "ja",
+      "en-US",
+      "de-DE",
+      "fr-FR",
+      "es-MX",
+      "pt-BR",
+      "ko",
+      "zh-Hans",
+      "zh-Hant"
     ],
     "scenes": [
       {

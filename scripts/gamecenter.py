@@ -18,7 +18,15 @@ import re
 import sys
 from pathlib import Path
 
-LOCALES = ("ja", "en-US")
+LOCALES = ("ja", "en-US")   # かならず書く言語
+# 足してよい言語（App Store Connect の言語の名前。12/22 いも工場の多言語から）。足すなら、ランキングの名前と
+# 全部の実績にそろえて入れる
+EXTRA_LOCALES = ("de-DE", "fr-FR", "es-MX", "es-ES", "pt-BR", "ko", "zh-Hans", "zh-Hant")
+
+
+def locales_of(obj):
+    """obj（実績か、ランキングの name）に入っている言語を、決まった順で"""
+    return [l for l in LOCALES + EXTRA_LOCALES if isinstance(obj, dict) and obj.get(l) is not None]
 ID_RE = re.compile(r"[a-z0-9_]{1,100}")
 LEADERBOARD_RE = re.compile(r"[A-Za-z0-9_.]{1,100}")
 MAX_POINTS, MAX_TOTAL = 100, 1000
@@ -73,7 +81,7 @@ def _check_image(path, label, problems):
 
 
 def _check_locales(obj, label, keys, problems, required=True):
-    for loc in LOCALES:
+    for loc in LOCALES + tuple(l for l in EXTRA_LOCALES if obj.get(l) is not None):
         d = obj.get(loc)
         if d is None and not required:
             continue
@@ -107,6 +115,7 @@ def load(path, app_leaderboard=""):
     if extra:
         problems.append(f"知らない項目 {', '.join(extra)}（使えるのは leaderboard・achievements）")
 
+    extra_sets = []   # [(どこ, 足した言語の集まり)]。あとで全部そろっているか見る
     lb = data.get("leaderboard")
     out_lb = None
     if lb is not None:
@@ -117,19 +126,24 @@ def load(path, app_leaderboard=""):
             if not isinstance(lid, str) or not LEADERBOARD_RE.fullmatch(lid):
                 problems.append(f"leaderboard.id は英数字・_・. で100文字まで（いまは {lid!r}）")
             name = lb.get("name") if isinstance(lb.get("name"), dict) else {}
-            for loc in LOCALES:
+            for loc in LOCALES + tuple(l for l in EXTRA_LOCALES if l in name):
                 if not _text(name.get(loc)):
                     problems.append(f"leaderboard.name.{loc} がない・空")
+            nextra = sorted(set(name) - set(LOCALES) - set(EXTRA_LOCALES))
+            if nextra:
+                problems.append(f"leaderboard.name に知らない言語 {', '.join(nextra)}（使えるのは {', '.join(LOCALES + EXTRA_LOCALES)}）")
             suffix = lb.get("suffix")
             if suffix is not None and not (isinstance(suffix, dict) and all(isinstance(suffix.get(l), str) for l in suffix)
-                                           and set(suffix) <= set(LOCALES)):
+                                           and set(suffix) <= set(LOCALES + EXTRA_LOCALES)):
                 problems.append("leaderboard.suffix は {\"ja\": \"段\", \"en-US\": \" floors\"} の形（なくてよい）")
                 suffix = None
             lextra = sorted(set(lb) - {"id", "name", "suffix"})
             if lextra:
                 problems.append(f"leaderboard に知らない項目 {', '.join(lextra)}")
-            out_lb = {"id": lid, "name": {l: name.get(l) for l in LOCALES},
-                      "suffix": {l: suffix[l] for l in LOCALES if suffix and suffix.get(l)} if suffix else {}}
+            lb_locs = LOCALES + tuple(l for l in EXTRA_LOCALES if l in name)
+            extra_sets.append(("ランキングの名前", set(lb_locs) - set(LOCALES)))
+            out_lb = {"id": lid, "name": {l: name.get(l) for l in lb_locs},
+                      "suffix": {l: suffix[l] for l in LOCALES + EXTRA_LOCALES if suffix and suffix.get(l)} if suffix else {}}
             if app_leaderboard and isinstance(lid, str) and lid != app_leaderboard:
                 problems.append(f"app.json の gameCenter.leaderboard（{app_leaderboard}）と gamecenter.json の "
                                 f"leaderboard.id（{lid}）がちがいます（ランキングの ID は変えない）")
@@ -170,11 +184,17 @@ def load(path, app_leaderboard=""):
                 problems.append(f"{label}: image は .png か .jpg")
             else:
                 _check_image(img, label, problems)
-        aextra = sorted(set(a) - {"id", "points", "hidden", "image", *LOCALES})
+        aextra = sorted(set(a) - {"id", "points", "hidden", "image", *LOCALES, *EXTRA_LOCALES})
         if aextra:
             problems.append(f"{label}: 知らない項目 {', '.join(aextra)}")
         out_achs.append({"id": aid, "points": pts, "hidden": hidden is True, "image": img,
-                         **{l: a.get(l) for l in LOCALES}})
+                         **{l: a.get(l) for l in LOCALES + tuple(x for x in EXTRA_LOCALES if a.get(x) is not None)}})
+        extra_sets.append((label, {x for x in EXTRA_LOCALES if a.get(x) is not None}))
+    union = set().union(*(s for _, s in extra_sets)) if extra_sets else set()
+    for where, have in extra_sets:
+        missing = [l for l in EXTRA_LOCALES if l in union and l not in have]
+        if missing:
+            problems.append(f"{where}: {', '.join(missing)} がありません（足した言語は、ランキングの名前と全部の実績にそろえる）")
     if total > MAX_TOTAL:
         problems.append(f"points の合計は {MAX_TOTAL} まで（いまは {total}）")
     if out_lb is None and not out_achs and not problems:

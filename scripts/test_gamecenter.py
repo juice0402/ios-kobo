@@ -124,6 +124,25 @@ class CheckTest(unittest.TestCase):
         self.assertIn("ja.before", p)
         self.assertIn("知らない項目 memo", p)
 
+    def test_extra_locales(self):
+        # 12/22 いも工場の多言語：ja・en-US のほかの言語は、足すなら全部にそろえる
+        de = {"name": "Name", "before": "Noch nicht", "after": "Geschafft"}
+        a, b = ach("x"), ach("y")
+        a["de-DE"], b["de-DE"] = dict(de), dict(de)
+        lb = {"id": "imo_best", "name": {"ja": "きろく", "en-US": "Best", "de-DE": "Rekord"}, "suffix": {"de-DE": " Stk."}}
+        gc = gamecenter.load(write_gc(self.dir / "kobo", {"leaderboard": lb, "achievements": [a, b]}))
+        self.assertEqual(list(gc["leaderboard"]["name"]), ["ja", "en-US", "de-DE"])
+        self.assertEqual(gc["leaderboard"]["suffix"], {"de-DE": " Stk."})
+        self.assertEqual(gc["achievements"][0]["de-DE"]["name"], "Name")
+        self.assertEqual(gamecenter.locales_of(gc["achievements"][0]), ["ja", "en-US", "de-DE"])
+        del b["de-DE"]
+        a["it"] = dict(de)
+        a["de-DE"]["after"] = "Geschafft ★"
+        p = self.problems({"leaderboard": lb, "achievements": [a, b]})
+        self.assertIn("実績 y: de-DE がありません", p)
+        self.assertIn("知らない項目 it", p)
+        self.assertIn("de-DE.after に App Store Connect が受けつけない字 ★", p)
+
     def test_apple_bad_chars(self):
         # 11/27 本物で断られた：実績の名前の ★・説明の 🥔 🚓。■ や「」・、は通った
         a = ach("x")

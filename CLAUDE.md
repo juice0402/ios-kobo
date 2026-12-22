@@ -8,6 +8,7 @@
 - 12/17 むかいの席だけ：`launchGuard`（起動の守り・GameWebView.swift の guarded。項目がないアプリは Info.plist も動きも前と同じ）
 - 12/15 星屑テラリウム（hoshi）から：`shareImage`（`APP_SHARE_IMAGE(dataURL, text)`・絵つきの共有・Info.plist に NSPhotoLibraryAddUsageDescription）。項目がないアプリは前と同じ
 - Game Center の実績：ゲームの docs/kobo/gamecenter.json（形は claude/gamecenter-spec.md・点検は scripts/gamecenter.py・README の「Game Center」）→ prepare.py が点検して有効に・asc.py setup --game-center が実績とバッジを作る・review で gc-pending／submit-review が版といっしょに出す。`APP_ACHIEVE(id, percent)`・`APP_ACHIEVEMENTS()`。テストは scripts/test_gamecenter.py
+- 多言語（12/22 いも工場 1.4 から）：app.json の languages（アプリの言語・ホーム画面の名前）・apps/<ゲーム>/store/<App Store の言語>/（お店の文）・screenshots.languages（その言語の端末のまねで撮る＝ゲームが端末の言語で切りかわる前提）・gamecenter.json は ja と en-US のほかに gamecenter.py の EXTRA_LOCALES を足せる（足すなら全部の実績とランキングにそろえる）
 - スクショの台本（app.json の screenshots.scenes の js）はページの中で動く。ゲームの中の変数は見えない前提で、ボタンの click とキャンバスへの PointerEvent で動かす。直したら headless の Chrome で先に試す
 - スクショは Linux の headless Chrome で撮る（scripts/shots.py render。画面の大きさ・倍率・iPad の拡大はアプリと同じ計算）。Actions の Mac のシミュレーターは GPU がなくキャンバスのゲームで止まるので、起動の確認（scripts/smoke.sh）だけにする
 - 署名は App Store Connect API の Admin の鍵だけ（証明書・プロファイルは持たない）。scripts/upload.sh

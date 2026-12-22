@@ -288,7 +288,8 @@ def setup_achievement(detail, a, old):
         print(f"::warning::実績 {a['id']} の名前と説明を API で読めません（404）。App Store Connect の画面で入れてください")
         return made
     have = {l["attributes"].get("locale"): l for l in locs}
-    for locale in ("ja", "en-US"):
+    # ja・en-US と、足した言語（gamecenter.py の EXTRA_LOCALES。load が決まった順でならべる）
+    for locale in [k for k, v in a.items() if isinstance(v, dict) and "before" in v]:
         t = a[locale]
         want = {"name": t["name"], "beforeEarnedDescription": t["before"], "afterEarnedDescription": t["after"]}
         loc = have.get(locale)

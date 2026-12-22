@@ -1,0 +1,3 @@
+Agora dá para jogar em 9 idiomas: japonês, inglês, alemão, francês, espanhol, português (Brasil), coreano, chinês simplificado e chinês tradicional.
+O jogo usa automaticamente o idioma do seu aparelho. Você também pode mudar o idioma na opção "Idioma" do menu.
+Corrigimos um problema que às vezes impedia o uso dos botões do cartão da batata e da janela de conquistas no modo paisagem.
