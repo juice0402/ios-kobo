@@ -11,6 +11,7 @@
 - 多言語（12/22 いも工場 1.4 から）：app.json の languages（アプリの言語・ホーム画面の名前）・apps/<ゲーム>/store/<App Store の言語>/（お店の文）・screenshots.languages（その言語の端末のまねで撮る＝ゲームが端末の言語で切りかわる前提）・gamecenter.json は ja と en-US のほかに gamecenter.py の EXTRA_LOCALES を足せる（足すなら全部の実績とランキングにそろえる）
 - スクショの台本（app.json の screenshots.scenes の js）はページの中で動く。ゲームの中の変数は見えない前提で、ボタンの click とキャンバスへの PointerEvent で動かす。直したら headless の Chrome で先に試す
 - スクショは Linux の headless Chrome で撮る（scripts/shots.py render。画面の大きさ・倍率・iPad の拡大はアプリと同じ計算）。Actions の Mac のシミュレーターは GPU がなくキャンバスのゲームで止まるので、起動の確認（scripts/smoke.sh）だけにする
+- Mac の列（12/22 司令塔）：GitHub の Mac は同時に5台まで。PR・main の点検は、変わったアプリだけ作る（shell・scripts・ios.yml が変わったときだけ全部・全部の回は4本ずつ）。「全部」の回が動いている間は、同じアプリの「1本だけ」の回（check・testflight など）を重ねて出さない。Mac が取れないときは、やり直し（rerun）を出さずに待つ（やり直すと列の最後に並びなおす）。新しい回を出すと、同じアプリの古い待ちの回は取り消される
 - 署名は App Store Connect API の Admin の鍵だけ（証明書・プロファイルは持たない）。scripts/upload.sh
 - ストアの文は site-principles.md の「文章」の決まりを守る。説明とプロモーション用テキストだけは商品紹介の形（キャッチ1〜2行・■の特徴4〜5こ・「こんな人におすすめ」。本当のことだけ・ほかのゲームの名前なし・AI特有の絵文字なし。11/26 の例外）。ネタバレを書かない：全部でいくつのコース・ステージ・コレクションか、後半のステージやボスや仲間の名前は出さない。ボリュームは「60種類以上」のように切り下げた数で（しょーくん 11/26）。絵文字と ★ などの記号は App Store Connect が受けつけない（11/27・説明も実績の名前も）。長さと字は prepare.py・gamecenter.py が点検する
 - 絵はプロジェクトの claude/game-art-rule.md（A・C だけアプリに入れる）。ゲームごとに apps/<ゲーム>/ART.md に絵と音の出どころを書く
