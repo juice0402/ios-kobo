@@ -1,0 +1,3 @@
+Improved stability at launch.
+Made the screen layout more reliable when returning from the Home Screen.
+Other minor fixes.
