@@ -1,7 +1,7 @@
 name: App Store の数字
 
 # 毎日、App Store の数字（表示回数・プロダクトページの表示・初めてのダウンロード・再ダウンロード）を
-# App Store Connect の Analytics Reports API で集め、データだけの枝 metrics の metrics/<app>.csv に足す（main には push しない）。
+# App Store Connect の Analytics Reports API で集め、データだけの枝 metrics の metrics/<app>.csv と、国ごとの metrics/<app>-territory.csv に足す（main には push しない）。
 # 対象は apps/ の中で app.json に storeUrl があるアプリ（手で動かすときは名前を入れるとそのアプリだけ）。
 # その日の数字が決まるのは2〜3日あと。決まるまでの日は、次の日に新しい数で入れかわる。
 on:
@@ -71,7 +71,9 @@ jobs:
           fi
           for a in ${{ steps.p.outputs.apps }}; do
             mkdir -p "build/$a/metrics"
-            [ -f "$W/metrics/$a.csv" ] && cp "$W/metrics/$a.csv" "build/$a/metrics/$a.csv" || true
+            for f in "$a.csv" "$a-territory.csv"; do
+              [ -f "$W/metrics/$f" ] && cp "$W/metrics/$f" "build/$a/metrics/$f" || true
+            done
           done
 
       - name: Apple の鍵の確認
@@ -98,7 +100,9 @@ jobs:
           W="$RUNNER_TEMP/metrics"
           mkdir -p "$W/metrics"
           for a in ${{ steps.p.outputs.apps }}; do
-            [ -f "build/$a/metrics/$a.csv" ] && cp "build/$a/metrics/$a.csv" "$W/metrics/$a.csv" || true
+            for f in "$a.csv" "$a-territory.csv"; do
+              [ -f "build/$a/metrics/$f" ] && cp "build/$a/metrics/$f" "$W/metrics/$f" || true
+            done
           done
           cd "$W"
           git add metrics

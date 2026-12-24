@@ -12,7 +12,7 @@
   python3 scripts/asc.py key-json F → fastlane 用の鍵ファイルを F に書く
   python3 scripts/asc.py previews D → D（build/<app>/previews）のプレビュー動画を、直せるバージョンに送る（前のは入れかえ）
   python3 scripts/asc.py analytics A → アプリ A の App Store の数字（表示回数・ページの表示・ダウンロード）を
-                                      build/A/metrics/A.csv に足す（Analytics Reports API。BUNDLE_ID はいらない）
+                                      build/A/metrics/A.csv と A-territory.csv（国ごと）に足す（Analytics Reports API。BUNDLE_ID はいらない）
   python3 scripts/asc.py experiment A D [--percent 50] [--name 名前]
                                     → アプリ A の公開中のページに、D（fastlane/screenshots と同じ並び）のスクショで
                                       プロダクトページの最適化のテストを作る（準備中の同じ名前のテストは入れかえ。
@@ -859,21 +859,66 @@ def sum_rows(text, spec, report):
     return out
 
 
-def collect_report(report, spec):
-    """DAILY のインスタンスを全部落として、日ごとに、いちばん新しいインスタンスの数を使う → {日: {列: 数}}"""
+def sum_territories(text, spec, report):
+    """1つのファイルを日と国ごとに足す → {日: {国: {列: 数}}}。
+    国ごとに行を分けて sum_rows に渡す（数え方の決まりを1か所にして、合計とずれないようにする）"""
+    import csv
+    import io
+    lines = text.splitlines()
+    if not lines:
+        return {}
+    reader = csv.reader(lines, delimiter="\t")
+    header = next(reader)
+    names = [c.strip().lower() for c in header]
+    if "territory" not in names:
+        raise MetricsError(f"{report}: 列 territory がありません（列: {sorted(names)}）")
+    at = names.index("territory")
+    groups = {}
+    for row in reader:
+        if row:
+            # 国が空の行は「?」（捨てると合計と合わなくなる）
+            groups.setdefault((row[at].strip() if len(row) > at else "") or "?", []).append(row)
+    out = {}
+    for territory, rows in groups.items():
+        buf = io.StringIO()
+        csv.writer(buf, delimiter="\t", lineterminator="\n").writerows([header, *rows])
+        for day, vals in sum_rows(buf.getvalue(), spec, report).items():
+            out.setdefault(day, {})[territory] = vals
+    return out
+
+
+def collect_report(report, spec, by_territory):
+    """DAILY のインスタンスを全部落として、日ごとに、いちばん新しいインスタンスの数を使う → {日: {列: 数}}。
+    同じ読みこみで、国ごとの数を by_territory["days"]（{日: {国: {列: 数}}}）に入れる。
+    国ごとに分けられないときは by_territory["problem"] にわけを入れるだけで、合計は止めない"""
     instances = [i for i in all_pages(f"/analyticsReports/{report['id']}/instances?filter[granularity]=DAILY&limit=200")
                  if i["attributes"].get("granularity", "DAILY") == "DAILY"]
     instances.sort(key=lambda i: i["attributes"].get("processingDate") or "")
     days = {}
     for inst in instances:
         part = {}
+        part_territory = {}
         for seg in all_pages(f"/analyticsReportInstances/{inst['id']}/segments?limit=200"):
-            for day, vals in sum_rows(fetch_segment(seg["attributes"]["url"]), spec, report["attributes"]["name"]).items():
+            text = fetch_segment(seg["attributes"]["url"])
+            for day, vals in sum_rows(text, spec, report["attributes"]["name"]).items():
                 for k, v in vals.items():
                     part.setdefault(day, {})[k] = part.get(day, {}).get(k, 0) + v
+            if by_territory["problem"]:
+                continue
+            try:
+                split = sum_territories(text, spec, report["attributes"]["name"])
+            except MetricsError as e:
+                by_territory["problem"] = str(e)
+                continue
+            for day, territories in split.items():
+                for territory, vals in territories.items():
+                    for k, v in vals.items():
+                        got = part_territory.setdefault(day, {}).setdefault(territory, {})
+                        got[k] = got.get(k, 0) + v
         # この報告に行がある日は、新しいインスタンスで入れかえ（足さない）
         for day, vals in part.items():
             days[day] = {f: vals.get(f, 0) for f in spec["count"].values()}
+            by_territory["days"][day] = part_territory.get(day, {})
     print(f"{report['attributes']['name']}: インスタンス {len(instances)}・{len(days)} 日")
     return days
 
@@ -896,8 +941,38 @@ def write_metrics(path, rows):
             w.writerow({c: rows[day].get(c, 0) if c != "date" else day for c in METRIC_COLUMNS})
 
 
+def update_territories(path, reports):
+    """国ごとの csv に足す。reports は [(その報告の列, {日: {国: {列: 数}}})]。
+    報告にある日は、その報告の列を全部の国で入れかえる（新しい報告にない国は 0）。4つとも 0 の行は書かない。日付 → 国の順"""
+    import csv
+    fields = METRIC_COLUMNS[1:]
+    rows = {}
+    if os.path.exists(path):
+        with open(path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                rows[(r["date"], r["territory"])] = {c: int(r[c]) for c in fields}
+    for columns, days in reports:
+        for (day, _), vals in rows.items():
+            if day in days:
+                vals.update(dict.fromkeys(columns, 0))
+        for day, territories in days.items():
+            for territory, vals in territories.items():
+                rows.setdefault((day, territory), dict.fromkeys(fields, 0)).update(vals)
+    rows = {k: v for k, v in rows.items() if any(v.values())}
+    if not rows and not os.path.exists(path):
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["date", "territory", *fields])
+        for day, territory in sorted(rows):
+            w.writerow([day, territory, *(rows[(day, territory)][c] for c in fields)])
+    print(f"{path}: 全部で {len(rows)} 行")
+
+
 def analytics(app):
     """build/<app>/metrics/<app>.csv に足す（同じ日は新しい数で入れかえ・日付の順）。足した日の数を返す。
+    国ごとの数は <app>-territory.csv に（作れないときは注意だけ出して、<app>.csv は書く）。
     報告を頼んだばかりで、まだ報告がないときは 0（最初の報告は24〜48時間後）"""
     with open(f"apps/{app}/app.json", encoding="utf-8") as f:
         bundle = json.load(f)["bundleId"]
@@ -920,13 +995,17 @@ def analytics(app):
         return 0
     by_name = {r["attributes"].get("name", "").strip().lower(): r for r in reports}
     new = {}
+    problem, by_report = "", []
     try:
         for key, spec in ANALYTICS_REPORTS.items():
             report = next((by_name[n] for n in spec["names"] if n in by_name), None)
             if not report:
                 raise MetricsError(f"報告 {sorted(spec['names'])} が見つかりません（あるのは {sorted(by_name)}）")
-            for day, vals in collect_report(report, spec).items():
+            by_territory = {"days": {}, "problem": problem}
+            for day, vals in collect_report(report, spec, by_territory).items():
                 new.setdefault(day, {}).update(vals)
+            problem = by_territory["problem"]
+            by_report.append((list(spec["count"].values()), by_territory["days"]))
     except MetricsError as e:
         sys.exit(f"::error::{e}")
     path = f"build/{app}/metrics/{app}.csv"
@@ -938,6 +1017,13 @@ def analytics(app):
         return 0
     write_metrics(path, rows)
     print(f"{path}: {len(new)} 日を足しました（全部で {len(rows)} 日）")
+    if not problem:
+        try:
+            update_territories(f"build/{app}/metrics/{app}-territory.csv", by_report)
+        except (OSError, KeyError, TypeError, ValueError) as e:
+            problem = f"{type(e).__name__} {e}"
+    if problem:
+        print(f"::warning::{app}: 国ごとの数字は書きませんでした（{problem}）")
     return len(new)
 
 
