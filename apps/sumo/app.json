@@ -28,6 +28,9 @@
   "gameCenter": {
     "leaderboard": "sumo_best"
   },
+  "ads": {
+    "test": true
+  },
   "background": "#201E1B",
   "category": "public.app-category.sports-games",
   "store": {
