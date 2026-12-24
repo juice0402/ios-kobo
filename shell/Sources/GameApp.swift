@@ -14,6 +14,10 @@ struct GameApp: App {
         try? AVAudioSession.sharedInstance().setCategory(category, options: [.mixWithOthers])
         // 通知を使うアプリだけ（app.json の "notifications"・GameNotifier.swift）
         GameNotifier.shared.start()
+        #if canImport(GoogleMobileAds)
+        // ごほうび動画の広告を使うアプリだけ（app.json の "ads"・GameAds.swift）。画面が出るのを待たせない
+        Task { @MainActor in GameAds.shared.start() }
+        #endif
     }
 
     var body: some Scene {

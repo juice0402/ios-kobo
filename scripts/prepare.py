@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """アプリ1つ分の Xcode プロジェクトとストアの文を build/<app>/ に作る。
 
-  python3 scripts/prepare.py <app> [--ref コミットやタグ] [--build-number N]
+  python3 scripts/prepare.py <app> [--ref コミットやタグ] [--build-number N] [--mode check|testflight|store|review…]
 
 やること
   1. app.json の game.repo から、ゲームの HTML を決まった版（game.ref）で取ってくる
@@ -11,6 +11,8 @@
   5. fastlane（deliver）用のストアの文を build/<app>/fastlane/metadata に並べる
   6. ゲームに docs/kobo/gamecenter.json（Game Center のランキングと実績）があれば点検して build/<app>/gamecenter/ に写す
      （形と点検は scripts/gamecenter.py。gamecenter.json があれば app.json に gameCenter がなくても Game Center を有効にする）
+  7. app.json に ads があるアプリだけ、ごほうび動画の広告（AdMob）の部品と設定を足す（shell/Sources/GameAds.swift）。
+     テスト用の広告のまま --mode store・review なら止める
 """
 import argparse
 import json
@@ -322,7 +324,67 @@ def content_rights(cfg):
     return "USES_THIRD_PARTY_CONTENT" if v else "DOES_NOT_USE_THIRD_PARTY_CONTENT"
 
 
-def make_project(app, cfg, proj, build_number, gc=None):
+# ごほうび動画の広告（app.json の ads・shell/Sources/GameAds.swift）。版はぴったり固定する
+ADS_TEST = {"appId": "ca-app-pub-3940256099942544~1458002511",      # Google のテスト用の番号（だれでも使える）
+            "rewarded": "ca-app-pub-3940256099942544/1712485313"}
+ADS_PACKAGES = {
+    "GoogleMobileAds": {"url": "https://github.com/googleads/swift-package-manager-google-mobile-ads.git",
+                        "exactVersion": "13.13.0"},
+    # 同意の確かめ（UMP）。上の部品がいっしょに連れてくる物と同じ。版が勝手に上がらないように、こちらでも固定する
+    "GoogleUserMessagingPlatform": {
+        "url": "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git",
+        "exactVersion": "3.1.0"}}
+ADS_SKADNETWORK = ROOT / "scripts" / "ads_skadnetwork.json"
+
+
+def ads_config(cfg, mode=""):
+    """app.json の ads を点検して {"appId", "rewarded", "test"} にする（なければ None）。形は
+    {"appId": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"} か {"test": true}（テスト用の番号）"""
+    if "ads" not in cfg:
+        return None
+    ads = cfg["ads"]
+    if not isinstance(ads, dict) or not ads:
+        fail('app.json の ads は {"appId": …, "rewarded": …} か {"test": true}（使わないアプリは ads ごと書かない）')
+    unknown = sorted(set(ads) - {"appId", "rewarded", "test"})
+    if unknown:
+        fail(f"app.json の ads に知らない項目: {', '.join(unknown)}（使えるのは appId・rewarded・test）")
+    if "test" in ads:
+        if ads["test"] is not True:
+            fail("app.json の ads.test は true だけ（本物の番号を使うときは test を消す）")
+        if len(ads) > 1:
+            fail("app.json の ads に test と本物の番号がいっしょに入っています（どちらか1つ）")
+        if mode in ("store", "review"):
+            fail(f"テスト用の広告のまま審査に出せない（mode {mode}）。app.json の ads を本物の番号にしてから")
+        return {**ADS_TEST, "test": True}
+    for key, sep, what in (("appId", "~", "アプリ ID"), ("rewarded", "/", "リワードの枠")):
+        v = ads.get(key)
+        if not isinstance(v, str) or not re.fullmatch(r"ca-app-pub-[0-9]{16}" + sep + r"[0-9]{10}", v):
+            fail(f"app.json の ads.{key}（{what}）は ca-app-pub-<16けた>{sep}<10けた> の形（いまは {v!r}）")
+        if v.startswith("ca-app-pub-3940256099942544"):
+            fail(f'app.json の ads.{key} が Google のテスト用の番号です（テストのときは {{"test": true}} と書く）')
+    if ads["appId"].split("~")[0] != ads["rewarded"].split("/")[0]:
+        fail("app.json の ads の appId と rewarded が、ちがうアカウントの番号です")
+    return {"appId": ads["appId"], "rewarded": ads["rewarded"], "test": False}
+
+
+def add_ads(spec, ads):
+    """広告の部品（Swift Package）と Info.plist の項目を XcodeGen の設定に足す。追跡の許可（ATT）は出さないので、
+    NSUserTrackingUsageDescription は入れない"""
+    target = spec["targets"]["App"]
+    target["info"]["properties"].update({
+        "GADApplicationIdentifier": ads["appId"],
+        "GameAds": True,
+        "GameAdRewarded": ads["rewarded"],
+        "SKAdNetworkItems": [{"SKAdNetworkIdentifier": x}
+                             for x in json.loads(ADS_SKADNETWORK.read_text(encoding="utf-8"))["ids"]]})
+    spec["packages"] = ADS_PACKAGES
+    target["dependencies"] = [{"package": name} for name in ADS_PACKAGES]
+    target["settings"]["base"]["OTHER_LDFLAGS"] = ["$(inherited)", "-ObjC"]   # Google の見本と同じ
+    say(f"ごほうび動画の広告: {'テスト用の番号（審査には出せない）' if ads['test'] else ads['rewarded']}"
+        f"・Google Mobile Ads {ADS_PACKAGES['GoogleMobileAds']['exactVersion']}")
+
+
+def make_project(app, cfg, proj, build_number, gc=None, ads=None):
     shutil.copytree(ROOT / "shell" / "Sources", proj / "Sources")
     shutil.copy2(ROOT / "shell" / "PrivacyInfo.xcprivacy", proj / "PrivacyInfo.xcprivacy")
 
@@ -477,6 +539,8 @@ def make_project(app, cfg, proj, build_number, gc=None):
         },
         "schemes": {"App": {"build": {"targets": {"App": "all"}}, "archive": {"config": "Release"}}},
     }
+    if ads:
+        add_ads(spec, ads)
     write_json(proj / "project.json", spec)
     return product
 
@@ -547,6 +611,7 @@ def main():
     ap.add_argument("app")
     ap.add_argument("--ref", default="")
     ap.add_argument("--build-number", default="1")
+    ap.add_argument("--mode", default="", help="ios.yml の mode。store・review ではテスト用の広告を止める")
     a = ap.parse_args()
 
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", a.app):
@@ -556,6 +621,7 @@ def main():
         fail(f"{cfg_path} がありません")
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     ref = a.ref or cfg["game"]["ref"]
+    ads = ads_config(cfg, a.mode)
 
     out = ROOT / "build" / a.app
     shutil.rmtree(out, ignore_errors=True)
@@ -570,7 +636,7 @@ def main():
     index.write_text(html, encoding="utf-8")
     offline_check(game_dir, cfg.get("allowOnline", []))
     gc = game_center(a.app, cfg, out)
-    product = make_project(a.app, cfg, proj, a.build_number, gc)
+    product = make_project(a.app, cfg, proj, a.build_number, gc, ads)
     make_metadata(a.app, cfg, out)
 
     env = {"BUNDLE_ID": cfg["bundleId"], "APP_VERSION": cfg["version"], "PRODUCT_NAME": product,

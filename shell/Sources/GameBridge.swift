@@ -17,6 +17,13 @@
 //   画像つきの共有を使うアプリ（GameShareImage・app.json の "shareImage"）だけ：
 //   window.APP_SHARE_IMAGE(dataURL, text) … PNG か JPEG の data URL の絵と文で共有メニュー（「画像を保存」もできる。
 //                                 文のあとに GameStoreURL があれば改行して足す）。絵が読めないときは何もしない
+//   ごほうび動画の広告を使うアプリ（GameAds・app.json の "ads"）だけ（GameAds.swift。ないアプリと Web では定義しない）：
+//   window.APP_AD_READY         … いま見せられる広告があれば true（変わるたびに window に 'app-ad' イベント）
+//   window.APP_AD_REWARD()      … 広告を見せる。Promise で 'rewarded'（最後まで見た＝ごほうびを渡してよい）/
+//                                 'closed'（とちゅうで閉じた）/ 'unavailable'（出せない。すぐ返る）。答えは広告の画面が閉じたあと。同時に1本だけ
+//                                 広告の画面が開く・閉じるときに window に 'app-ad-open'・'app-ad-close'（ゲームが音を止める・もどす）
+//   window.APP_AD_PRIVACY       … 同意の設定の入口が要る地域なら true（変わったときも 'app-ad' イベント）
+//   window.APP_AD_PRIVACY_OPEN() … 同意の設定の画面を開く
 // JS →webkit.messageHandlers.app.postMessage({type, ...}) → このクラス。
 
 import UIKit
@@ -81,6 +88,9 @@ final class GameBridge: NSObject, WKScriptMessageHandler, GKGameCenterController
                 + "if(!/^data:image\\/(png|jpeg);base64,/.test(u)||u.length>40000000)return;"
                 + "post({type:'shareImage',url:u,text:s==null?'':String(s)})};"
         }
+        #if canImport(GoogleMobileAds)
+        if GameAds.unitID != nil { js += GameAds.script }
+        #endif
         return js + "})();"
     }
 
@@ -99,6 +109,9 @@ final class GameBridge: NSObject, WKScriptMessageHandler, GKGameCenterController
         case "awake":
             // 画面を消さない（裏に行けば iOS が自分で戻す。ゲームは裏に行くときに false を送る）
             if GameSettings.keepAwake { UIApplication.shared.isIdleTimerDisabled = (body["on"] as? Bool) == true }
+        #if canImport(GoogleMobileAds)
+        case "adReward", "adPrivacy": GameAds.shared.handle(type, id: (body["id"] as? NSNumber)?.intValue, from: self)
+        #endif
         default: break
         }
     }
@@ -122,6 +135,9 @@ final class GameBridge: NSObject, WKScriptMessageHandler, GKGameCenterController
         }
         presentPendingLogin()
         if gcReady { sendState() }
+        #if canImport(GoogleMobileAds)
+        GameAds.shared.pageDidLoad(self)
+        #endif
     }
 
     // MARK: - 振動

@@ -111,6 +111,7 @@ Actions の「App Store の数字」が毎日 10:17（日本時間）に、App S
 | `APP_NOTIFY_SET(list)` | 先の通知の予約を全部入れかえる（空なら全部消す）。`list`＝`[{id, at（ミリ秒・壁の時計）, title, body}]`・60こまで。はじめて空でない list で iOS の許可を聞く。アプリが前にいるあいだは出さず、前に出たら届いた通知を片づける。app.json の `"notifications": true` のアプリだけ（むかいの席） |
 | `APP_KEEP_AWAKE(on)` | `true` で画面を自動で暗くしない・`false` でもとに戻す（isIdleTimerDisabled）。app.json の `"keepAwake": true` のアプリだけ |
 | `APP_SHARE_IMAGE(dataURL, text)` | 絵つきの共有メニュー（PNG か JPEG の data URL・40MB まで）。「画像を保存」もできる。`storeUrl` があれば文のあとに改行して足す。返り値はない（ゲームは押したあと少し受けない）。app.json の `"shareImage": true` のアプリだけ（星屑テラリウム・Info.plist に写真に足すときの説明も入る） |
+| `APP_AD_REWARD()` など | ごほうび動画の広告。下の「ごほうび動画の広告」。app.json の `"ads"` のアプリだけ |
 
 Game Center の関数は、Game Center を使うアプリ（下の gamecenter.json があるか、app.json に `"gameCenter": {"leaderboard": "<ID>"}`）だけ。
 
@@ -176,6 +177,26 @@ iPhone 886×1920・iPad 1200×1600、15〜30秒、30fps、H.264、無音のス�
 `promo.motion` があると、縦の宣伝動画（1080×1920・18〜20秒・動く文字）も作る。SNS・あそびトーク用で App Store には送らない。おわりの文は `promo.end.texts`（app.json に `storeUrl` があれば `live`＝「App Storeで配信中」、なければ `soon`＝「配信予定」）。neon のおわりはタイトルから切り出したロゴとおばけ（`promo.end` の logo・ghosts）、paper のおわりはタイトルの絵。paper の場面に `clip`（`from` 秒・`crop` の割合）があると、プレビュー動画（先に preview.py render）のテロップのない所を切り取って画面の中で動かす。
 ためすときは `python3 scripts/promo.py shots <app>` → `python3 scripts/promo.py video <app>`（どちらも先に prepare.py と shots.py render）。
 `promo.extraVideos` に足すと、別の縦の宣伝動画も作る（`build/<app>/promo/<app>-promo-<name>.mp4`）。いまは theme `sumi`＝「筆と墨」（海外向け・英語の見出し）：和紙に筆の文字（縦書き・ローマ字・朱の判）→ 墨のひと筆の帯の見出しと掛け軸のように開く画面 → 画面いっぱいの墨のひと筆で切りかえ → タイトルの絵の掛け軸。見出しは `promo.headlines` のその言語、フォントは `fonts`（google/fonts の OFL を build/_fonts に取ってくる）。1本だけ作るときは `python3 scripts/promo.py video <app> <name>`（main＝いつもの動画）。
+
+## ごほうび動画の広告（app.json の ads・shell/Sources/GameAds.swift）
+
+AdMob のリワード広告だけ（バナーや勝手に出る広告は作らない）。追跡の許可（ATT）は出さない。`ads` のないアプリには、広告の部品も設定も1つも入らない。
+
+- app.json：テストのあいだは `"ads": {"test": true}`（Google のテスト用の番号）。本物は `"ads": {"appId": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"}`。形のまちがいと、テスト用のままの store・review は prepare.py が止める（testflight は通す）
+- テスト用の広告で testflight に送ったアプリは、審査の前に本物の番号で testflight をやりなおす（review はいちばん新しいビルドを使うため）
+- `ads` を入れたら `python3 scripts/pages.py`（プライバシーポリシーに広告の節が入る）。オンライン対戦のあるゲームは、docs/kobo/online.json の「広告はありません」も直す（残っていると pages.py が注意を出す）。App Store の「アプリのプライバシー」の答えも変える
+- 部品の版は prepare.py の `ADS_PACKAGES`（Google Mobile Ads 13.13.0・UMP 3.1.0 に固定）。上げるときは scripts/ads_skadnetwork.json も https://developers.google.com/admob/ios/quick-start の一覧とくらべる
+- 流れ：起動 → 同意の確かめ（UMP）→ 広告の部品を始める → 1本先に読みこむ。失敗したら 30秒 → 1分 → … 最長10分で読みこみなおす。50分たった広告は取りかえる
+
+| ゲームから見えるもの | 中身 |
+| --- | --- |
+| `APP_AD_READY` | いま見せられる広告があれば `true`（変わるたびに window に `app-ad` イベント） |
+| `APP_AD_REWARD()` | 広告を見せる。Promise で `'rewarded'`（最後まで見た＝ごほうびを渡してよい）・`'closed'`（とちゅうで閉じた）・`'unavailable'`（出せない。すぐ返る）。答えは広告の画面が閉じたあと。同時に1本だけ（重ねて呼ぶと `'unavailable'`）。見せはじめて3分たっても閉じた知らせが来なければ、そこで答える（最後まで見ていれば `'rewarded'`・まだなら `'closed'`） |
+| `app-ad-open`・`app-ad-close` | 広告の画面が開く・閉じるときの window のイベント（ゲームが音を止める・もどす） |
+| `APP_AD_PRIVACY` | 同意の設定の入口が要る地域なら `true`（変わったときも `app-ad` イベント） |
+| `APP_AD_PRIVACY_OPEN()` | 同意の設定の画面を開く |
+
+ゲームは `typeof window.APP_AD_REWARD === 'function'` のときだけボタンを出す（Web と広告のないアプリでは定義されない）。テストは `python3 scripts/test_ads.py`。
 
 ## ゲームを足す
 
