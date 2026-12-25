@@ -7,7 +7,7 @@
   },
   "game": {
     "repo": "juice0402/world-reroll",
-    "ref": "f8f7cc4580ef4a85b86f18ba5604d2f61c2c9f7f",
+    "ref": "0ad636fda4a01c1675fc277466fa242073c211f2",
     "file": "index.html",
     "extra": [
       "assets"
@@ -25,6 +25,9 @@
   "iphoneOrientation": "portrait",
   "safeArea": "ignore",
   "zoom": "none",
+  "gameCenter": {
+    "leaderboard": "reroll_best"
+  },
   "background": "#222231",
   "category": "public.app-category.action-games",
   "store": {
@@ -41,5 +44,42 @@
       "ja": "冒険の記録（装備・素材・スキル・図鑑）、せってい",
       "en": "your adventure progress (gear, materials, skills and the guide) and your settings"
     }
+  },
+  "screenshots": {
+    "languages": [
+      "ja"
+    ],
+    "scenes": [
+      {
+        "name": "1-battle",
+        "wait": 6,
+        "js": "location.hash='shot=battle'"
+      },
+      {
+        "name": "2-choose",
+        "wait": 6,
+        "js": "location.hash='shot=choose'"
+      },
+      {
+        "name": "3-fall",
+        "wait": 6,
+        "js": "location.hash='shot=fall'"
+      },
+      {
+        "name": "4-boss",
+        "wait": 6,
+        "js": "location.hash='shot=boss'"
+      },
+      {
+        "name": "5-home",
+        "wait": 6,
+        "js": "location.hash='shot=home'"
+      },
+      {
+        "name": "6-gear",
+        "wait": 6,
+        "js": "location.hash='shot=gear'"
+      }
+    ]
   }
 }
