@@ -5,7 +5,7 @@ Become a penguin adventurer, bring materials home and put together your own buil
 The field is split into two worlds, left and right. Defeat enemies to fill the gauge, then pick the next world from three choices. One side falls away and a new world takes its place. Each world has its own enemies and materials.
 
 - One finger to move, automatic attacks
-You only steer with the left stick. Attacks and skills fire by themselves. Use your ultimate when it counts.
+You only steer with the stick at the bottom of the screen. Attacks and skills fire by themselves. When your penguin glows, tap it to use your ultimate.
 
 - Beat the boss, then go home or go deeper
 A boss appears every 10 rolls. Beat it and the way home opens. Go home to keep everything you collected, or push on for rarer materials.
