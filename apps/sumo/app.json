@@ -1,6 +1,6 @@
 {
   "bundleId": "com.asobi-talk.kamihitoe",
-  "version": "1.0",
+  "version": "1.1",
   "storeUrl": "https://apps.apple.com/jp/app/id6840897171",
   "name": {
     "ja": "紙一重",
@@ -8,7 +8,7 @@
   },
   "game": {
     "repo": "juice0402/sumo-game",
-    "ref": "0c4a6f5bae3a9afa813d5ba7922207b4bf882115",
+    "ref": "0c31777bf2be8f054a080aea997fa6788777e528",
     "file": "index.html",
     "extra": [
       "assets"
