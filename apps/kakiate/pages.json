@@ -1,0 +1,80 @@
+{
+  "online": true,
+  "browserVersion": true,
+  "privacyDate": "",
+  "web": {
+    "name": {
+      "ja": "ギスるバトル",
+      "en": "Gisuru Battle"
+    },
+    "game": {
+      "repo": "juice0402/kakiate",
+      "ref": "e7e8c50ce07858129b1b68e519c63fb0f7c9fddb"
+    },
+    "privacy": {
+      "stored": {
+        "ja": "あそんだ回数、せってい（音・ことば）、対戦にもどるための部屋のコードと端末のしるし、利用規約に同意したしるし",
+        "en": "your play count, your settings (sound and language), the room code and device key used to return to a match, and a mark that you agreed to the Terms of Use"
+      }
+    }
+  },
+  "about": {
+    "ja": "2人で同時に絵を描いて、相手の絵が何かを字で当てあうお絵描き対戦ゲームです。線を引いてパックをはね返すお絵描きホッケーも遊べます。友だちとは、コードか QR で同じ部屋に入ります。",
+    "en": "A drawing game for two: both players draw at the same time and type what the other's drawing is. It also has Doodle Hockey, where you draw a line to bounce the puck back. You join a friend's room with a code or a QR."
+  },
+  "workshopUrl": "https://asobi-talk.com/kobo/gisuru-battle",
+  "faq": {
+    "ja": [
+      [
+        "音が出ません",
+        "iPhone の消音モード（サイレント）のときは鳴りません。音は画面をはじめてさわったあとに鳴りはじめます。大きさは設定で変えられます。"
+      ],
+      [
+        "友だちと遊ぶにはどうすればいいですか",
+        "ひとりが「部屋をつくる」を押して、出てきた5文字のコードか QR をもうひとりに伝えます。もうひとりは「招待コード」にコードを入れて「参加する」を押すか、QR をカメラで読みます。"
+      ],
+      [
+        "部屋につながりません",
+        "ネットにつながっているか確かめてください。2人のゲームの版がちがうと入れないので、どちらも新しい版にしてください。つながらないときも、ひとりで練習はできます。"
+      ],
+      [
+        "へんな絵を描かれました",
+        "対戦の画面の旗のボタンか、結果の画面の「この相手を通報」から知らせてください。その試合はすぐに終わり、その相手とはもう同じ部屋になりません。"
+      ],
+      [
+        "答えは相手に見えますか",
+        "まちがえた答えは、お題にある言葉のときだけ相手に見えます。それ以外は「？？？」と出て、打った字は相手に届きません。"
+      ],
+      [
+        "ネットにつないでいないと遊べませんか",
+        "ひとりで練習は、つながなくても遊べます。友だちと遊ぶときだけネットを使います。"
+      ]
+    ],
+    "en": [
+      [
+        "There is no sound",
+        "The game is silent when your iPhone is in Silent mode. Sound starts after you first touch the screen. You can change the volume in the settings."
+      ],
+      [
+        "How do I play with a friend?",
+        "One player taps Create Room and tells the other player the 5-character code or shows the QR. The other player enters the code and taps Join, or scans the QR with the camera."
+      ],
+      [
+        "I cannot connect to a room",
+        "Check your internet connection. Players on different versions of the game cannot share a room, so update both. You can still practice alone while you cannot connect."
+      ],
+      [
+        "Someone drew something offensive",
+        "Use the flag button on the match screen or Report this player on the result screen. The match ends right away, and you will not be placed in a room with that player again."
+      ],
+      [
+        "Can the other player see my answers?",
+        "A wrong answer is shown to the other player only when it is one of the words in the game's word list. Anything else is shown as \"???\", and the text you typed is not sent to them."
+      ],
+      [
+        "Do I need an internet connection?",
+        "Not for solo practice. Only playing with a friend uses the internet."
+      ]
+    ]
+  }
+}
