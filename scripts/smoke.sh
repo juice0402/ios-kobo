@@ -22,6 +22,16 @@ for f in Game/index.html Info.plist PrivacyInfo.xcprivacy; do
   [ -e "${APP_PATH}/$f" ] || { echo "::error::アプリの中に $f がありません"; exit 1; }
 done
 echo "中身の確認: OK（$(ls "${APP_PATH}/Game" | tr '\n' ' ')）"
+# ごほうび動画の広告：app.json に ads があるアプリだけ、広告のコードが入る（ないアプリには1つも入らない）
+WAIT=20
+ADS_CODE=no; grep -raq --exclude-dir=Game APP_AD_REWARD "${APP_PATH}" && ADS_CODE=yes
+if plutil -extract GameAds raw "${APP_PATH}/Info.plist" >/dev/null 2>&1; then
+  [ "$ADS_CODE" = yes ] || { echo "::error::app.json に ads があるのに、アプリに広告のコードが入っていません"; exit 1; }
+  echo "広告の確認: コードが入っている"; WAIT=60   # 同意の確かめ → 部品の開始 → 読みこみまで落ちないか、長めに見る
+else
+  [ "$ADS_CODE" = no ] || { echo "::error::ads のないアプリに広告のコードが入っています"; exit 1; }
+  echo "広告の確認: 入っていない"
+fi
 
 wait "$BOOT_PID" 2>/dev/null
 booted=0
@@ -35,7 +45,7 @@ echo "シミュレーターの起動: $((SECONDS - BOOT_START)) 秒（組み立�
 limit 120 xcrun simctl install "$UDID" "$APP_PATH" || { echo "::error::入れられません"; exit 1; }
 MARK="$RUNNER_TEMP/launch-mark"; touch "$MARK" 2>/dev/null || { MARK=$(mktemp); }
 limit 120 xcrun simctl launch "$UDID" "$BUNDLE_ID" -AppleLanguages "(ja)" || { echo "::error::起動しません"; exit 1; }
-sleep 20
+sleep "$WAIT"
 # 落ちたかどうかはクラッシュの記録で見る（GPU のない Mac ではシミュレーターが重く、画面の撮影や
 # 動いているかの問い合わせが返ってこないことがあるため、そちらは参考だけにする）
 CRASH=$(find "$HOME/Library/Logs/DiagnosticReports" -newer "$MARK" \( -name "${PRODUCT_NAME}*" -o -name "*${BUNDLE_ID}*" \) 2>/dev/null | head -1)

@@ -13,6 +13,7 @@ Game Center を使うアプリ（app.json の gameCenter か、ゲームの game
 オンライン対戦のあるゲーム（ゲームの game.ref の docs/kobo/online.json）は、
   docs/<app>/terms.html    … 利用規約（新しく）
 を作り、プライバシーポリシーのはじめの文とオンライン対戦の節を online.json の文にする（形は README の「ページ」）。
+ごほうび動画の広告があるアプリ（app.json の ads）は、プライバシーポリシーに広告の節を入れる。
 App Store に出す前のゲームは、app.json を置かずに pages.json の "web" に名前・game・privacy を書く（ページだけ。
 ビルドの check は app.json のあるアプリだけ）。pages.json の "online": true で online.json がまだないときは、そのゲームのページは作らない。
 """
@@ -261,7 +262,22 @@ def terms(app, cfg, pg, online):
                 f'{cfg["name"]["ja"]}の利用規約（オンライン対戦）。', icon=bool(cfg.get("_icon", True)))
 
 
+# ごほうび動画の広告があるアプリ（app.json の ads）の節
+ADS_URL = "https://policies.google.com/technologies/partner-sites"
+ADS_JA = ("<h3>広告</h3>\n<p>ごほうびの動画広告に Google AdMob を使います。広告を出すために、端末の広告用でない ID、"
+          "IP アドレスからのおおよその場所、見た広告、アプリの使い方と動きの記録が Google に送られます。"
+          "追跡の許可は求めず、広告 ID（IDFA）は使いません。</p>\n"
+          f'<p>くわしくは、Google のページにあります：<a href="{ADS_URL}">{ADS_URL}</a></p>\n')
+ADS_EN = ("<h3>Ads</h3>\n<p>The app uses Google AdMob for rewarded video ads. To show ads, a device identifier that is not the "
+          "advertising ID, your approximate location based on your IP address, the ads you viewed, and records of how you use the app "
+          "and how it performs are sent to Google. The app does not ask for permission to track you and does not use the "
+          "advertising identifier (IDFA).</p>\n"
+          f'<p>For details, see Google\'s page: <a href="{ADS_URL}">{ADS_URL}</a></p>\n')
+NO_ADS_WORDS = ("広告とトラッキングはありません", "広告はありません", "no ads")
+
+
 def privacy(app, cfg, pg, gc_parts=None, online=None):
+    ads = bool(cfg.get("ads"))
     stored = cfg.get("privacy", {}).get("stored", {})
     date = pg.get("privacyDate", "")
     gc_parts = gc_parts if gc_parts is not None else ({"leaderboard"} if (cfg.get("gameCenter") or {}).get("leaderboard") else set())
@@ -303,12 +319,29 @@ def privacy(app, cfg, pg, gc_parts=None, online=None):
         kids_ja = "<h3>子どもの利用</h3>\n<p>年齢にかかわらず、このアプリが個人情報を集めることはありません。</p>\n"
         kids_en = "<h3>Children</h3>\n<p>The app does not collect personal information from anyone, including children.</p>\n"
         contact_ja = contact_en = ""
+        if ads:   # 広告のあるアプリ：「広告はない」「何も集めない」と書かない
+            intro_ja = (f'<p>{esc(cfg["name"]["ja"])}（以下「このアプリ」）は、名前やメールアドレスなどの登録を求めません。'
+                        'アカウントの登録と、運営によるアクセス解析はありません。ネットへの通信は、下の'
+                        f'{"Game Center と広告" if gc_parts else "広告"}だけです。</p>\n')
+            intro_en = (f'<p>{esc(cfg["name"]["en"])} ("the app") does not ask for your name, email address or an account, '
+                        'and we do not run our own analytics. Its only connections to the internet are '
+                        f'{"Game Center and ads" if gc_parts else "ads"}, described below.</p>\n')
+            kids_ja = "<h3>子どもの利用</h3>\n<p>運営が子どもの個人情報を集めることはありません。広告で送られるものは、上の「広告」のとおりです。</p>\n"
+            kids_en = ("<h3>Children</h3>\n<p>We do not collect personal information from children ourselves. "
+                       "What is sent for ads is described in \"Ads\" above.</p>\n")
         keep_ja = "を、この端末の中だけに保存します。外へは送りません。アプリを削除すると消えます。"
         keep_en = " on this device only. This data is never sent anywhere and is removed when you delete the app."
+    ads_ja = ads_en = ""
+    if ads:
+        ads_ja, ads_en = ADS_JA, ADS_EN
+        found = [w for w in NO_ADS_WORDS if w in intro_ja + intro_en]
+        if found:   # オンライン対戦の文は、ゲームの docs/kobo/online.json で直す
+            print(f"::warning::docs/{app}/privacy.html：広告のあるアプリなのに、online.json に「{'」「'.join(found)}」とあります。"
+                  "本物の広告を出す前に、ゲームのリポジトリの docs/kobo/online.json を直す")
     ja = f"""<section id="ja" lang="ja"><h2>プライバシーポリシー</h2>
 {intro_ja}<h3>端末に保存するもの</h3>
 <p>{esc(stored.get("ja", "ゲームの設定と記録"))}{esc(keep_ja)}</p>
-{gc_ja}<h3>お問い合わせ</h3>
+{gc_ja}{ads_ja}<h3>お問い合わせ</h3>
 <p>サポートのページのお問い合わせフォームは Google フォームを使っています。受け取るのは、書いてもらった名前・メールアドレス・内容だけで、どれも書いた分だけです。返事と不具合の直しのためだけに使います。Google フォームでの扱いは Google のプライバシーポリシーに従います。{esc(contact_ja)}</p>
 {kids_ja}<h3>変更</h3>
 <p>このポリシーを変えるときは、このページでお知らせします。</p>
@@ -316,7 +349,7 @@ def privacy(app, cfg, pg, gc_parts=None, online=None):
     en = f"""<section id="en" lang="en"><h2>Privacy Policy</h2>
 {intro_en}<h3>Data stored on your device</h3>
 <p>The app saves {esc(stored.get("en", "game settings and records"))}{esc(keep_en)}</p>
-{gc_en}<h3>Contact</h3>
+{gc_en}{ads_en}<h3>Contact</h3>
 <p>The contact form on the support page uses Google Forms. We receive only what you choose to enter (name, email address and message) and use it only to reply and fix problems. Google's privacy policy applies to Google Forms.{esc(contact_en)}</p>
 {kids_en}<h3>Changes</h3>
 <p>If this policy changes, we will update this page.</p>
@@ -326,7 +359,7 @@ def privacy(app, cfg, pg, gc_parts=None, online=None):
     if online:
         desc = f'{cfg["name"]["ja"]}のプライバシーポリシー（オンライン対戦で送るものと、その扱い）。'
     else:
-        desc = f'{cfg["name"]["ja"]}（iPhone・iPad）のプライバシーポリシー。個人情報は集めません。'
+        desc = f'{cfg["name"]["ja"]}（iPhone・iPad）のプライバシーポリシー。' + ("広告で送られるものと、その扱い。" if ads else "個人情報は集めません。")
     return page("", body, f'{cfg["name"]["ja"]} プライバシーポリシー', desc, icon=bool(cfg.get("_icon", True)))
 
 
