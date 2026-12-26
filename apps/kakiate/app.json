@@ -1,0 +1,74 @@
+{
+  "bundleId": "com.asobi-talk.gisuru-battle",
+  "version": "1.0",
+  "name": {
+    "ja": "ギスるバトル",
+    "en": "Gisuru Battle"
+  },
+  "game": {
+    "repo": "juice0402/kakiate",
+    "ref": "9592c51b25fbb485128ae6e561aa61a180eae044",
+    "file": "index.html"
+  },
+  "origin": "scheme",
+  "languages": [
+    "ja"
+  ],
+  "langGlobals": [],
+  "devices": [
+    "iphone",
+    "ipad"
+  ],
+  "iphoneOrientation": "portrait",
+  "safeArea": "ignore",
+  "zoom": "none",
+  "background": "#b6efe6",
+  "category": "public.app-category.casual-games",
+  "store": {
+    "primaryCategory": "GAMES",
+    "subcategories": [
+      "GAMES_CASUAL",
+      "GAMES_FAMILY"
+    ],
+    "copyright": "2026 Hanpen (asobi-talk.com)",
+    "thirdPartyContent": true
+  },
+  "privacy": {
+    "stored": {
+      "ja": "あそんだ回数、せってい（音・ことば）、対戦にもどるための部屋のコードと端末のしるし、利用規約に同意したしるし",
+      "en": "your play count, your settings (sound and language), the room code and device key used to return to a match, and a mark that you agreed to the Terms of Use"
+    }
+  },
+  "screenshots": {
+    "languages": [
+      "ja"
+    ],
+    "scenes": [
+      {
+        "name": "1-title",
+        "wait": 2,
+        "js": "location.hash='shot=title'"
+      },
+      {
+        "name": "2-play",
+        "wait": 2,
+        "js": "location.hash='shot=play'"
+      },
+      {
+        "name": "3-result",
+        "wait": 2,
+        "js": "location.hash='shot=result'"
+      },
+      {
+        "name": "4-hockey",
+        "wait": 2,
+        "js": "location.hash='shot=hockey'"
+      },
+      {
+        "name": "5-wait",
+        "wait": 2,
+        "js": "location.hash='shot=wait'"
+      }
+    ]
+  }
+}
