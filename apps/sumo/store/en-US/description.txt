@@ -21,4 +21,5 @@ Recommended for players who:
 - want to win with a shape of their own design
 - enjoy games with a Japanese feel
 
-No ads, no in-app purchases, no sign-up. Practice and making wrestlers work offline (the Grand Tournament and Tour need an internet connection).
+No in-app purchases, no sign-up. Practice and making wrestlers work offline (the Grand Tournament and Tour need an internet connection).
+Losing a bout in the Grand Tournament or on Tour uses one "chikara-mizu", which refills over time. Video ads are shown only when you choose to watch one to refill it faster.

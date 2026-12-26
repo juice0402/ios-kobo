@@ -1,0 +1,2 @@
+Added "chikara-mizu" to the Grand Tournament and Tour. You lose one when you lose a bout and one refills every 10 minutes (up to 10).
+You can also refill it by watching a video. Watching is optional; it always refills if you wait.
