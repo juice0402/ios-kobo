@@ -4,11 +4,18 @@
   "storeUrl": "https://apps.apple.com/jp/app/id6840897171",
   "name": {
     "ja": "紙一重",
-    "en": "KAMIHITOE"
+    "en": "KAMIHITOE",
+    "de": "KAMIHITOE",
+    "fr": "KAMIHITOE",
+    "es": "KAMIHITOE",
+    "pt-BR": "KAMIHITOE",
+    "ko": "KAMIHITOE",
+    "zh-Hans": "纸一重",
+    "zh-Hant": "紙一重"
   },
   "game": {
     "repo": "juice0402/sumo-game",
-    "ref": "7b323ad63b52b6afd85c14e97cc5a8377f9d04ee",
+    "ref": "a7df3d38acb85ce492f64b3e682cbbbc639b81c4",
     "file": "index.html",
     "extra": [
       "assets"
@@ -16,7 +23,15 @@
   },
   "origin": "scheme",
   "languages": [
-    "ja"
+    "ja",
+    "en",
+    "de",
+    "fr",
+    "es",
+    "pt-BR",
+    "ko",
+    "zh-Hans",
+    "zh-Hant"
   ],
   "langGlobals": [],
   "devices": [
@@ -50,7 +65,15 @@
   },
   "screenshots": {
     "languages": [
-      "ja"
+      "ja",
+      "en-US",
+      "de-DE",
+      "fr-FR",
+      "es-MX",
+      "pt-BR",
+      "ko",
+      "zh-Hans",
+      "zh-Hant"
     ],
     "scenes": [
       {

@@ -1,0 +1,1 @@
+Recorte uma forma e ela vira seu lutador de sumô. Pode ser um triângulo, um polvo ou até um muro. Só a física decide quem vence. Será que você chega a Yokozuna?
