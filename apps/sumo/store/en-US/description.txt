@@ -1,24 +1,27 @@
-Trace a shape on a sheet of paper with your finger and cut it out. That shape becomes your sumo wrestler.
-Cut, wrestle, and cut again. A paper sumo game where physics decides who wins. The game text is in Japanese.
+What is the strongest shape you can think of?
+A triangle? A giant wall? Or maybe an octopus with far too many legs?
 
-- Your shape is your wrestler
-Draw one outline on the paper. A heavy bell, a wedge that slips under the opponent, a shape with many legs: any shape can step into the ring. You can cut a new one as often as you like.
+Cut any shape out of paper with your finger and watch it become a sumo wrestler. It can look as silly as you like, because only physics decides who wins. Build, battle, recut, and invent the strongest wrestler of your very own.
 
-- Physics decides the bout
-Once the bout starts, you just watch. The ring shakes, the paper wrestlers collide, and weight, balance and the way shapes catch on each other decide the winner. Touch the ring with your body or step outside the straw bales, and you lose.
+■ The shape you draw is the one that fights
+Just trace an outline on the paper in one stroke. A solid, heavy bell. A wedge that slips under its opponent. An octopus with lots of legs. Any shape can step into the ring. There are no strength stats and no leveling up. The shape is all you have to work with, and you can recut it as often as you like.
 
-- Climb the ranks in the Grand Tournament
-In the online Grand Tournament you face wrestlers made by other players. Wins raise your rank points as you climb toward Yokozuna. On Tour, you can wrestle for fun in unusual rings, such as an icy ring or one that shakes hard.
+■ Physics decides every bout
+Once the bout begins, all you do is watch. The ring shakes, the paper wrestlers collide, and each wrestler’s weight and center of gravity, along with how the shapes catch on each other, decide who wins. Sometimes a flimsy-looking shape topples a mighty one.
 
-- Make it yours
-Spin to choose your ring name and title. Paper patterns, auras and ring designs come from lucky boxes that you open with in-game coins. They only change how things look, never how strong you are.
+■ Take on wrestlers made by other players
+In the online Grand Tournament, you face wrestlers created by other players. Win to earn rank points and climb from Jonokuchi all the way to Yokozuna. On Tour, you can enjoy relaxed bouts in strange rings, such as one made of ice or one that shakes like an earthquake.
 
-- Records and leaderboard
-Your record book keeps your bouts so you can watch them again. Your best Grand Tournament score goes on the Game Center leaderboard, and there are achievements too.
+■ A ring name and a look of your own
+Spin to pick your ring name and title. Collect paper patterns, auras and ring styles from Lucky Boxes, which you open with koban, the coins you earn in the game. They only change how things look, never how strong you are.
 
-Recommended for players who:
-- like crafts and paper cutting
-- want to win with a shape of their own design
-- enjoy games with a Japanese feel
+■ Bout log and leaderboard
+Your Records keep a log of your bouts so you can watch them again later. Your best Grand Tournament score goes on the Game Center leaderboard, and there are achievements to earn too.
 
-No ads, no in-app purchases, no sign-up. Practice and making wrestlers work offline (the Grand Tournament and Tour need an internet connection).
+Great for you if
+- you want to win with a shape you came up with yourself
+- you like physics games and playful experiments
+- you enjoy crafts, paper cutting and Japanese style
+
+No in-app purchases and no account needed. You can play in Practice mode and make wrestlers offline (the Grand Tournament and Tour need an internet connection).
+Losing in the Grand Tournament or on Tour uses 1 Power Water, which refills over time. The only video ads are the ones you choose to watch when you want to refill it sooner.

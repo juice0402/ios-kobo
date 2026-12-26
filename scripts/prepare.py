@@ -17,6 +17,7 @@
 import argparse
 import json
 import os
+import random
 import re
 import shlex
 import shutil
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.parse
+import time
 import urllib.request
 from pathlib import Path
 
@@ -104,6 +106,20 @@ def parse_google_fonts(url):
     return out
 
 
+def open_retry(url, tries=7):
+    """raw.githubusercontent.com が混んで 5xx・429 を返すときは、だんだん長く待ってやり直す（404 などはそのまま上げる）"""
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(url, timeout=60)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or i == tries - 1:
+                raise
+        except urllib.error.URLError:
+            if i == tries - 1:
+                raise
+        time.sleep(min(90, 8 * 2 ** i) + random.uniform(0, 10))   # 8・16・32・64・90・90秒＋ばらつき（12本の job が同時に取りに行くため）
+
+
 def download_font(family, weight, cache):
     """google/fonts のリポジトリから TTF を取る。(path, 可変フォントか)"""
     cache.mkdir(parents=True, exist_ok=True)
@@ -118,10 +134,12 @@ def download_font(family, weight, cache):
                 return dest, variable
             url = f"https://raw.githubusercontent.com/google/fonts/main/{lic}/{folder}/{urllib.parse.quote(fname)}"
             try:
-                with urllib.request.urlopen(url, timeout=60) as r:
+                with open_retry(url) as r:
                     dest.write_bytes(r.read())
                 return dest, variable
-            except urllib.error.HTTPError:
+            except urllib.error.HTTPError as e:
+                if e.code != 404:   # 404＝その名前のファイルがないだけ。ほかは本当の失敗なので止める
+                    raise
                 continue
     return None, False
 
@@ -134,15 +152,15 @@ def license_text(lic, folder, lic_file):
     METADATA.pb の著作権の行と、OFL 1.1 の本文（ほかの OFL のフォントの OFL.txt から）を組み合わせて作る"""
     base = f"https://raw.githubusercontent.com/google/fonts/main/{lic}/{folder}"
     try:
-        with urllib.request.urlopen(f"{base}/{lic_file}", timeout=60) as r:
+        with open_retry(f"{base}/{lic_file}") as r:
             return r.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         if e.code != 404 or lic != "ofl":
             raise
-    with urllib.request.urlopen(f"{base}/METADATA.pb", timeout=60) as r:
+    with open_retry(f"{base}/METADATA.pb") as r:
         meta = r.read().decode("utf-8", errors="replace")
     rights = list(dict.fromkeys(re.findall(r'copyright:\s*"([^"]+)"', meta)))
-    with urllib.request.urlopen(OFL_BODY_URL, timeout=60) as r:
+    with open_retry(OFL_BODY_URL) as r:
         body = r.read().decode("utf-8", errors="replace")
     i = body.find("This Font Software is licensed under the SIL Open Font License")
     if i < 0 or not rights:

@@ -1,14 +1,21 @@
 {
   "bundleId": "com.asobi-talk.kamihitoe",
-  "version": "1.0",
+  "version": "1.1",
   "storeUrl": "https://apps.apple.com/jp/app/id6840897171",
   "name": {
     "ja": "紙一重",
-    "en": "KAMIHITOE"
+    "en": "KAMIHITOE",
+    "de": "KAMIHITOE",
+    "fr": "KAMIHITOE",
+    "es": "KAMIHITOE",
+    "pt-BR": "KAMIHITOE",
+    "ko": "KAMIHITOE",
+    "zh-Hans": "纸一重",
+    "zh-Hant": "紙一重"
   },
   "game": {
     "repo": "juice0402/sumo-game",
-    "ref": "0c4a6f5bae3a9afa813d5ba7922207b4bf882115",
+    "ref": "5460d5fc0be1fe8b9c131b88b13e0769432b70d4",
     "file": "index.html",
     "extra": [
       "assets"
@@ -16,7 +23,15 @@
   },
   "origin": "scheme",
   "languages": [
-    "ja"
+    "ja",
+    "en",
+    "de",
+    "fr",
+    "es",
+    "pt-BR",
+    "ko",
+    "zh-Hans",
+    "zh-Hant"
   ],
   "langGlobals": [],
   "devices": [
@@ -28,13 +43,16 @@
   "gameCenter": {
     "leaderboard": "sumo_best"
   },
+  "ads": {
+    "test": true
+  },
   "background": "#201E1B",
-  "category": "public.app-category.sports-games",
+  "category": "public.app-category.casual-games",
   "store": {
     "primaryCategory": "GAMES",
     "subcategories": [
-      "GAMES_SPORTS",
-      "GAMES_STRATEGY"
+      "GAMES_CASUAL",
+      "GAMES_SIMULATION"
     ],
     "copyright": "2026 Hanpen (asobi-talk.com)",
     "thirdPartyContent": true
@@ -47,37 +65,51 @@
   },
   "screenshots": {
     "languages": [
-      "ja"
+      "ja",
+      "en-US",
+      "de-DE",
+      "fr-FR",
+      "es-MX",
+      "pt-BR",
+      "ko",
+      "zh-Hans",
+      "zh-Hant"
     ],
     "scenes": [
       {
-        "name": "1-title",
+        "name": "1-saikyo",
         "wait": 2,
-        "js": "location.hash='shot=title'",
+        "js": "location.hash='shot=saikyo'",
         "settle": true
       },
       {
-        "name": "2-cut",
+        "name": "2-egaku",
         "wait": 2,
-        "js": "location.hash='shot=cut'",
+        "js": "location.hash='shot=egaku'",
         "settle": true
       },
       {
-        "name": "3-bout",
+        "name": "3-dekita",
         "wait": 2,
-        "js": "location.hash='shot=bout'",
+        "js": "location.hash='shot=dekita'",
         "settle": true
       },
       {
-        "name": "4-kaijo",
+        "name": "4-masaka",
         "wait": 2,
-        "js": "location.hash='shot=kaijo'",
+        "js": "location.hash='shot=masaka'",
         "settle": true
       },
       {
-        "name": "5-result",
+        "name": "5-minna",
         "wait": 2,
-        "js": "location.hash='shot=result'",
+        "js": "location.hash='shot=minna'",
+        "settle": true
+      },
+      {
+        "name": "6-yokozuna",
+        "wait": 2,
+        "js": "location.hash='shot=yokozuna'",
         "settle": true
       }
     ]

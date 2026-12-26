@@ -1,1 +1,1 @@
-Cut a shape, let physics fight
+Draw a shape. Watch it fight.
