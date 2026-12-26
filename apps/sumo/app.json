@@ -8,7 +8,7 @@
   },
   "game": {
     "repo": "juice0402/sumo-game",
-    "ref": "0c31777bf2be8f054a080aea997fa6788777e528",
+    "ref": "7b323ad63b52b6afd85c14e97cc5a8377f9d04ee",
     "file": "index.html",
     "extra": [
       "assets"
@@ -54,33 +54,39 @@
     ],
     "scenes": [
       {
-        "name": "1-title",
+        "name": "1-saikyo",
         "wait": 2,
-        "js": "location.hash='shot=title'",
+        "js": "location.hash='shot=saikyo'",
         "settle": true
       },
       {
-        "name": "2-cut",
+        "name": "2-egaku",
         "wait": 2,
-        "js": "location.hash='shot=cut'",
+        "js": "location.hash='shot=egaku'",
         "settle": true
       },
       {
-        "name": "3-bout",
+        "name": "3-dekita",
         "wait": 2,
-        "js": "location.hash='shot=bout'",
+        "js": "location.hash='shot=dekita'",
         "settle": true
       },
       {
-        "name": "4-kaijo",
+        "name": "4-masaka",
         "wait": 2,
-        "js": "location.hash='shot=kaijo'",
+        "js": "location.hash='shot=masaka'",
         "settle": true
       },
       {
-        "name": "5-result",
+        "name": "5-minna",
         "wait": 2,
-        "js": "location.hash='shot=result'",
+        "js": "location.hash='shot=minna'",
+        "settle": true
+      },
+      {
+        "name": "6-yokozuna",
+        "wait": 2,
+        "js": "location.hash='shot=yokozuna'",
         "settle": true
       }
     ]
