@@ -45,8 +45,21 @@ export_upload() {
 # 仮の署名（ad-hoc）で入れておくと、クラウドでの署名がそれを引き継ぐ
 embed_entitlements() {
   local ent="$OUT/project/App.entitlements" app
-  [ -f "$ent" ] || return 0
   app=$(ls -d "$OUT/App.xcarchive/Products/Applications/"*.app | head -1)
+  # 広告の部品など、アプリの中の Frameworks（作った会社の署名のまま入る）。そのままだとクラウドでの署名が
+  # 付けかえず、「not properly signed」（90035）で送れない（12/26 紙一重 1.1）。先に仮の署名にしておく。
+  # Frameworks のないアプリは今までどおり
+  local fw had=0
+  for fw in "$app"/Frameworks/*.framework; do
+    [ -d "$fw" ] || continue
+    codesign --force --sign - "$fw" || return 1
+    had=1
+  done
+  [ "$had" = 1 ] && echo "Frameworks: 仮の署名にしました（$(ls "$app/Frameworks" | tr '\n' ' ')）"
+  if [ ! -f "$ent" ]; then
+    [ "$had" = 1 ] && { codesign --force --sign - "$app" || return 1; }
+    return 0
+  fi
   codesign --force --sign - --entitlements "$ent" "$app" || return 1
   echo "entitlements: $(codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -o 'com\.apple\.developer\.[a-z.-]*' | sort -u | tr '\n' ' ')"
 }

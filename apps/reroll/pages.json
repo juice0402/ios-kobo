@@ -1,0 +1,26 @@
+{
+  "online": true,
+  "browserVersion": true,
+  "privacyDate": "",
+  "about": {
+    "ja": "ペンギンの冒険者になって、くずれては作りかわる世界で戦うハクスラです。素材を持ち帰って武器やスキルをふやします。ひとりでも、ふたりで協力しても遊べます。",
+    "en": "A hack-and-slash game where you fight as a penguin adventurer in a world that keeps collapsing and rebuilding, and bring materials home to unlock weapons and skills. Play solo or in two-player co-op. The game is in Japanese."
+  },
+  "workshopUrl": "https://asobi-talk.com/kobo/penguin-reroll",
+  "faq": {
+    "ja": [
+      ["音が出ません", "iPhone の消音モード（サイレント）のときは鳴りません。音は画面をはじめてさわったあとに鳴りはじめます。大きさは設定で変えられます。"],
+      ["セーブはどこに残りますか", "この端末の中です。アプリを削除すると消えます。"],
+      ["ふたりで遊ぶにはどうすればいいですか", "出撃でペアをえらび、ひとりが部屋を作って、出てきたコードをもうひとりに伝えます。もうひとりは同じ画面でコードを入れます。"],
+      ["部屋につながりません", "ネットにつながっているか確かめてください。つながらないときも、ひとりの冒険は遊べます。"],
+      ["ネットにつないでいないと遊べませんか", "ひとりの冒険は、つながなくても遊べます。ふたりで遊ぶときだけネットを使います。"]
+    ],
+    "en": [
+      ["There is no sound", "The game is silent when your iPhone is in Silent mode. Sound starts after you first touch the screen. You can change the volume in the settings."],
+      ["Where is my progress saved?", "On your device. It is deleted when you delete the app."],
+      ["How do I play with a friend?", "Choose Pair when you set out. One player makes a room and tells the other player the code. The other player enters the code on the same screen."],
+      ["I cannot connect to a room", "Check your internet connection. You can still play solo while you cannot connect."],
+      ["Do I need an internet connection?", "Not for solo play. Only two-player co-op uses the internet."]
+    ]
+  }
+}
