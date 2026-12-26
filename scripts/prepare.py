@@ -17,6 +17,7 @@
 import argparse
 import json
 import os
+import random
 import re
 import shlex
 import shutil
@@ -105,8 +106,8 @@ def parse_google_fonts(url):
     return out
 
 
-def open_retry(url, tries=4):
-    """raw.githubusercontent.com が混んで 5xx・429 を返すときは、待ってやり直す（404 などはそのまま上げる）"""
+def open_retry(url, tries=7):
+    """raw.githubusercontent.com が混んで 5xx・429 を返すときは、だんだん長く待ってやり直す（404 などはそのまま上げる）"""
     for i in range(tries):
         try:
             return urllib.request.urlopen(url, timeout=60)
@@ -116,7 +117,7 @@ def open_retry(url, tries=4):
         except urllib.error.URLError:
             if i == tries - 1:
                 raise
-        time.sleep(5 * (i + 1))
+        time.sleep(min(90, 8 * 2 ** i) + random.uniform(0, 10))   # 8・16・32・64・90・90秒＋ばらつき（12本の job が同時に取りに行くため）
 
 
 def download_font(family, weight, cache):
