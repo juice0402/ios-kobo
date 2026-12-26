@@ -32,12 +32,12 @@
     "test": true
   },
   "background": "#201E1B",
-  "category": "public.app-category.sports-games",
+  "category": "public.app-category.casual-games",
   "store": {
     "primaryCategory": "GAMES",
     "subcategories": [
-      "GAMES_SPORTS",
-      "GAMES_STRATEGY"
+      "GAMES_CASUAL",
+      "GAMES_SIMULATION"
     ],
     "copyright": "2026 Hanpen (asobi-talk.com)",
     "thirdPartyContent": true
