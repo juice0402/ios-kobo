@@ -182,7 +182,7 @@ iPhone 886×1920・iPad 1200×1600、15〜30秒、30fps、H.264、無音のス�
 
 AdMob のリワード広告だけ（バナーや勝手に出る広告は作らない）。追跡の許可（ATT）は出さない。`ads` のないアプリには、広告の部品も設定も1つも入らない。
 
-- app.json：テストのあいだは `"ads": {"test": true}`（Google のテスト用の番号）。本物は `"ads": {"appId": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"}`。形のまちがいと、テスト用のままの store・review は prepare.py が止める（testflight は通す）
+- app.json：テストのあいだは `"ads": {"test": true}`（Google のテスト用の番号）。本物のアプリの設定（同意の確かめ）でためすときは `"ads": {"appId": "ca-app-pub-…~…", "test": true}`（本物のアプリ ID＋テスト用の枠）。本物は `"ads": {"appId": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"}`。形のまちがいと、テスト用のままの store・review は prepare.py が止める（testflight は通す）
 - テスト用の広告で testflight に送ったアプリは、審査の前に本物の番号で testflight をやりなおす（review はいちばん新しいビルドを使うため）
 - `ads` を入れたら `python3 scripts/pages.py`（プライバシーポリシーに広告の節が入る）。オンライン対戦のあるゲームは、docs/kobo/online.json の「広告はありません」も直す（残っていると pages.py が注意を出す）。App Store の「アプリのプライバシー」の答えも変える
 - 部品の版は prepare.py の `ADS_PACKAGES`（Google Mobile Ads 13.13.0・UMP 3.1.0 に固定）。上げるときは scripts/ads_skadnetwork.json も https://developers.google.com/admob/ios/quick-start の一覧とくらべる
