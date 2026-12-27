@@ -44,6 +44,7 @@
     "leaderboard": "sumo_best"
   },
   "ads": {
+    "appId": "ca-app-pub-7891863499821813~4637580437",
     "test": true
   },
   "background": "#201E1B",

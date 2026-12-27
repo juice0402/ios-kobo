@@ -51,6 +51,11 @@ class Config(unittest.TestCase):
             self.assertTrue(self.ok({"test": True}, mode)["test"])
         for mode in ("check", "testflight", "store", "review"):
             self.assertEqual(self.ok(REAL, mode), {**REAL, "test": False})
+        # 本物のアプリ ID＋テスト用の枠（同意の確かめを本物の設定でためす形）
+        mixed = {"appId": REAL["appId"], "test": True}
+        for mode in ("", "check", "testflight"):
+            self.assertEqual(self.ok(mixed, mode),
+                             {"appId": REAL["appId"], "rewarded": prepare.ADS_TEST["rewarded"], "test": True})
 
     def test_bad_shape(self):
         for bad in (None, True, [], {}, "test"):
@@ -59,6 +64,9 @@ class Config(unittest.TestCase):
         self.ng({"test": False}, "true だけ")
         self.ng({"test": 1}, "true だけ")
         self.ng({"test": True, **REAL}, "いっしょ")
+        self.ng({"test": True, "rewarded": REAL["rewarded"]}, "いっしょ")
+        self.ng({"test": True, "appId": prepare.ADS_TEST["appId"]}, "テスト用の番号")
+        self.ng({"test": True, "appId": REAL["rewarded"]}, "ads.appId")
         self.ng({"appId": REAL["appId"]}, "ads.rewarded")
         self.ng({"rewarded": REAL["rewarded"]}, "ads.appId")
         self.ng({"appId": REAL["rewarded"], "rewarded": REAL["rewarded"]}, "ads.appId")
@@ -70,6 +78,7 @@ class Config(unittest.TestCase):
     def test_stop_review(self):
         for mode in ("store", "review"):
             self.ng({"test": True}, "テスト用の広告のまま審査に出せない", mode)
+            self.ng({"appId": REAL["appId"], "test": True}, "テスト用の広告のまま審査に出せない", mode)
 
     def test_workflow_passes_mode(self):
         yml = (ROOT / ".github" / "workflows" / "ios.yml").read_text(encoding="utf-8")

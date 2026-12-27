@@ -355,9 +355,19 @@ ADS_PACKAGES = {
 ADS_SKADNETWORK = ROOT / "scripts" / "ads_skadnetwork.json"
 
 
+def ads_id(ads, key, sep, what):
+    """ads の番号1つの形を点検する（Google のテスト用の番号は書かせない）"""
+    v = ads.get(key)
+    if not isinstance(v, str) or not re.fullmatch(r"ca-app-pub-[0-9]{16}" + sep + r"[0-9]{10}", v):
+        fail(f"app.json の ads.{key}（{what}）は ca-app-pub-<16けた>{sep}<10けた> の形（いまは {v!r}）")
+    if v.startswith("ca-app-pub-3940256099942544"):
+        fail(f'app.json の ads.{key} が Google のテスト用の番号です（テストのときは {{"test": true}} と書く）')
+
+
 def ads_config(cfg, mode=""):
     """app.json の ads を点検して {"appId", "rewarded", "test"} にする（なければ None）。形は
-    {"appId": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"} か {"test": true}（テスト用の番号）"""
+    {"appId": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"} か {"test": true}（テスト用の番号）か
+    {"appId": "ca-app-pub-…~…", "test": true}（本物のアプリ ID＋テスト用の枠＝同意の確かめ〔UMP〕を本物の設定でためす）"""
     if "ads" not in cfg:
         return None
     ads = cfg["ads"]
@@ -369,17 +379,16 @@ def ads_config(cfg, mode=""):
     if "test" in ads:
         if ads["test"] is not True:
             fail("app.json の ads.test は true だけ（本物の番号を使うときは test を消す）")
-        if len(ads) > 1:
-            fail("app.json の ads に test と本物の番号がいっしょに入っています（どちらか1つ）")
+        if "rewarded" in ads:
+            fail("app.json の ads に test と本物の番号がいっしょに入っています（test といっしょに書けるのは appId だけ）")
         if mode in ("store", "review"):
             fail(f"テスト用の広告のまま審査に出せない（mode {mode}）。app.json の ads を本物の番号にしてから")
+        if "appId" in ads:   # 本物のアプリ ID＋テスト用の枠（出る広告はテスト用・同意の確かめは本物のアプリの設定）
+            ads_id(ads, "appId", "~", "アプリ ID")
+            return {"appId": ads["appId"], "rewarded": ADS_TEST["rewarded"], "test": True}
         return {**ADS_TEST, "test": True}
     for key, sep, what in (("appId", "~", "アプリ ID"), ("rewarded", "/", "リワードの枠")):
-        v = ads.get(key)
-        if not isinstance(v, str) or not re.fullmatch(r"ca-app-pub-[0-9]{16}" + sep + r"[0-9]{10}", v):
-            fail(f"app.json の ads.{key}（{what}）は ca-app-pub-<16けた>{sep}<10けた> の形（いまは {v!r}）")
-        if v.startswith("ca-app-pub-3940256099942544"):
-            fail(f'app.json の ads.{key} が Google のテスト用の番号です（テストのときは {{"test": true}} と書く）')
+        ads_id(ads, key, sep, what)
     if ads["appId"].split("~")[0] != ads["rewarded"].split("/")[0]:
         fail("app.json の ads の appId と rewarded が、ちがうアカウントの番号です")
     return {"appId": ads["appId"], "rewarded": ads["rewarded"], "test": False}
@@ -398,7 +407,7 @@ def add_ads(spec, ads):
     spec["packages"] = ADS_PACKAGES
     target["dependencies"] = [{"package": name} for name in ADS_PACKAGES]
     target["settings"]["base"]["OTHER_LDFLAGS"] = ["$(inherited)", "-ObjC"]   # Google の見本と同じ
-    say(f"ごほうび動画の広告: {'テスト用の番号（審査には出せない）' if ads['test'] else ads['rewarded']}"
+    say(f"ごほうび動画の広告: {('テスト用の枠＋本物のアプリ ID（審査には出せない）' if ads['appId'] != ADS_TEST['appId'] else 'テスト用の番号（審査には出せない）') if ads['test'] else ads['rewarded']}"
         f"・Google Mobile Ads {ADS_PACKAGES['GoogleMobileAds']['exactVersion']}")
 
 
