@@ -1,0 +1,1 @@
+A drawing game for two. Both of you draw at the same time and guess what the other is drawing. Join a friend with a 5-character code or a QR. No sign-up.
