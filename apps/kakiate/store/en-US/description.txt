@@ -4,7 +4,7 @@ A drawing battle game for two players.
 ■ Draw and guess at the same time
 Both players draw their own prompt while guessing what the other is drawing. You type your answer, so you can answer the moment it clicks.
 
-■ Over 900 prompts
+■ Over 3,000 prompts
 From easy ones like a cat or an apple to hard ones like feelings and ideas. The prompts get harder as the sets go on.
 
 ■ Join with a code or a QR
