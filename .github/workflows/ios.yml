@@ -142,7 +142,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode != 'testflight' && needs.plan.outputs.mode != 'attach' && needs.plan.outputs.mode != 'promo'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150   # 9つの言葉 × 12枚で、場面が止まるのを待つアプリ（紙一重）は60分をこえる
     strategy:
       fail-fast: false
       matrix:

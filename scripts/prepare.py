@@ -17,6 +17,7 @@
 import argparse
 import json
 import os
+import random
 import re
 import shlex
 import shutil
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.parse
+import time
 import urllib.request
 from pathlib import Path
 
@@ -104,6 +106,20 @@ def parse_google_fonts(url):
     return out
 
 
+def open_retry(url, tries=7):
+    """raw.githubusercontent.com が混んで 5xx・429 を返すときは、だんだん長く待ってやり直す（404 などはそのまま上げる）"""
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(url, timeout=60)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or i == tries - 1:
+                raise
+        except urllib.error.URLError:
+            if i == tries - 1:
+                raise
+        time.sleep(min(90, 8 * 2 ** i) + random.uniform(0, 10))   # 8・16・32・64・90・90秒＋ばらつき（12本の job が同時に取りに行くため）
+
+
 def download_font(family, weight, cache):
     """google/fonts のリポジトリから TTF を取る。(path, 可変フォントか)"""
     cache.mkdir(parents=True, exist_ok=True)
@@ -118,10 +134,12 @@ def download_font(family, weight, cache):
                 return dest, variable
             url = f"https://raw.githubusercontent.com/google/fonts/main/{lic}/{folder}/{urllib.parse.quote(fname)}"
             try:
-                with urllib.request.urlopen(url, timeout=60) as r:
+                with open_retry(url) as r:
                     dest.write_bytes(r.read())
                 return dest, variable
-            except urllib.error.HTTPError:
+            except urllib.error.HTTPError as e:
+                if e.code != 404:   # 404＝その名前のファイルがないだけ。ほかは本当の失敗なので止める
+                    raise
                 continue
     return None, False
 
@@ -134,15 +152,15 @@ def license_text(lic, folder, lic_file):
     METADATA.pb の著作権の行と、OFL 1.1 の本文（ほかの OFL のフォントの OFL.txt から）を組み合わせて作る"""
     base = f"https://raw.githubusercontent.com/google/fonts/main/{lic}/{folder}"
     try:
-        with urllib.request.urlopen(f"{base}/{lic_file}", timeout=60) as r:
+        with open_retry(f"{base}/{lic_file}") as r:
             return r.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         if e.code != 404 or lic != "ofl":
             raise
-    with urllib.request.urlopen(f"{base}/METADATA.pb", timeout=60) as r:
+    with open_retry(f"{base}/METADATA.pb") as r:
         meta = r.read().decode("utf-8", errors="replace")
     rights = list(dict.fromkeys(re.findall(r'copyright:\s*"([^"]+)"', meta)))
-    with urllib.request.urlopen(OFL_BODY_URL, timeout=60) as r:
+    with open_retry(OFL_BODY_URL) as r:
         body = r.read().decode("utf-8", errors="replace")
     i = body.find("This Font Software is licensed under the SIL Open Font License")
     if i < 0 or not rights:
@@ -337,9 +355,19 @@ ADS_PACKAGES = {
 ADS_SKADNETWORK = ROOT / "scripts" / "ads_skadnetwork.json"
 
 
+def ads_id(ads, key, sep, what):
+    """ads の番号1つの形を点検する（Google のテスト用の番号は書かせない）"""
+    v = ads.get(key)
+    if not isinstance(v, str) or not re.fullmatch(r"ca-app-pub-[0-9]{16}" + sep + r"[0-9]{10}", v):
+        fail(f"app.json の ads.{key}（{what}）は ca-app-pub-<16けた>{sep}<10けた> の形（いまは {v!r}）")
+    if v.startswith("ca-app-pub-3940256099942544"):
+        fail(f'app.json の ads.{key} が Google のテスト用の番号です（テストのときは {{"test": true}} と書く）')
+
+
 def ads_config(cfg, mode=""):
     """app.json の ads を点検して {"appId", "rewarded", "test"} にする（なければ None）。形は
-    {"appId": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"} か {"test": true}（テスト用の番号）"""
+    {"appId": "ca-app-pub-…~…", "rewarded": "ca-app-pub-…/…"} か {"test": true}（テスト用の番号）か
+    {"appId": "ca-app-pub-…~…", "test": true}（本物のアプリ ID＋テスト用の枠＝同意の確かめ〔UMP〕を本物の設定でためす）"""
     if "ads" not in cfg:
         return None
     ads = cfg["ads"]
@@ -351,17 +379,16 @@ def ads_config(cfg, mode=""):
     if "test" in ads:
         if ads["test"] is not True:
             fail("app.json の ads.test は true だけ（本物の番号を使うときは test を消す）")
-        if len(ads) > 1:
-            fail("app.json の ads に test と本物の番号がいっしょに入っています（どちらか1つ）")
+        if "rewarded" in ads:
+            fail("app.json の ads に test と本物の番号がいっしょに入っています（test といっしょに書けるのは appId だけ）")
         if mode in ("store", "review"):
             fail(f"テスト用の広告のまま審査に出せない（mode {mode}）。app.json の ads を本物の番号にしてから")
+        if "appId" in ads:   # 本物のアプリ ID＋テスト用の枠（出る広告はテスト用・同意の確かめは本物のアプリの設定）
+            ads_id(ads, "appId", "~", "アプリ ID")
+            return {"appId": ads["appId"], "rewarded": ADS_TEST["rewarded"], "test": True}
         return {**ADS_TEST, "test": True}
     for key, sep, what in (("appId", "~", "アプリ ID"), ("rewarded", "/", "リワードの枠")):
-        v = ads.get(key)
-        if not isinstance(v, str) or not re.fullmatch(r"ca-app-pub-[0-9]{16}" + sep + r"[0-9]{10}", v):
-            fail(f"app.json の ads.{key}（{what}）は ca-app-pub-<16けた>{sep}<10けた> の形（いまは {v!r}）")
-        if v.startswith("ca-app-pub-3940256099942544"):
-            fail(f'app.json の ads.{key} が Google のテスト用の番号です（テストのときは {{"test": true}} と書く）')
+        ads_id(ads, key, sep, what)
     if ads["appId"].split("~")[0] != ads["rewarded"].split("/")[0]:
         fail("app.json の ads の appId と rewarded が、ちがうアカウントの番号です")
     return {"appId": ads["appId"], "rewarded": ads["rewarded"], "test": False}
@@ -380,7 +407,7 @@ def add_ads(spec, ads):
     spec["packages"] = ADS_PACKAGES
     target["dependencies"] = [{"package": name} for name in ADS_PACKAGES]
     target["settings"]["base"]["OTHER_LDFLAGS"] = ["$(inherited)", "-ObjC"]   # Google の見本と同じ
-    say(f"ごほうび動画の広告: {'テスト用の番号（審査には出せない）' if ads['test'] else ads['rewarded']}"
+    say(f"ごほうび動画の広告: {('テスト用の枠＋本物のアプリ ID（審査には出せない）' if ads['appId'] != ADS_TEST['appId'] else 'テスト用の番号（審査には出せない）') if ads['test'] else ads['rewarded']}"
         f"・Google Mobile Ads {ADS_PACKAGES['GoogleMobileAds']['exactVersion']}")
 
 

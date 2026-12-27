@@ -334,7 +334,13 @@ def privacy(app, cfg, pg, gc_parts=None, online=None):
     ads_ja = ads_en = ""
     if ads:
         ads_ja, ads_en = ADS_JA, ADS_EN
-        found = [w for w in NO_ADS_WORDS if w in intro_ja + intro_en]
+        check = intro_ja + intro_en
+        if online:   # ゲームが online.json に「広告」の節を書いていれば、それを使う（同じ話を2回のせない）
+            op = online["privacy"]
+            if any("広告" in str(sec.get("h", "")) for sec in op["ja"]["sections"]):
+                ads_ja = ads_en = ""
+            check = op["ja"]["intro"] + op["en"]["intro"]   # 「広告はない」の点検は、はじめの文だけ（「ブラウザ版に広告はありません」は正しい）
+        found = [w for w in NO_ADS_WORDS if w in check]
         if found:   # オンライン対戦の文は、ゲームの docs/kobo/online.json で直す
             print(f"::warning::docs/{app}/privacy.html：広告のあるアプリなのに、online.json に「{'」「'.join(found)}」とあります。"
                   "本物の広告を出す前に、ゲームのリポジトリの docs/kobo/online.json を直す")
