@@ -1,3 +1,3 @@
-Ahora puedes jugar en 9 idiomas: japonés, inglés, alemán, francés, español, portugués (Brasil), coreano, chino simplificado y chino tradicional.
-El juego usa automáticamente el idioma de tu dispositivo. También puedes cambiarlo en el menú, en "Idioma".
-Corregimos un problema que a veces impedía usar los botones de la tarjeta de la papa y de la ventana de logros en modo horizontal.
+Las visitas, como el OVNI, ya no pasan sobre los botones de arriba.
+El aviso de Fiebre ahora es más pequeño para que puedas ver las papas que llegan por la banda.
+Los avisos ahora aparecen donde no tapan las papas.
